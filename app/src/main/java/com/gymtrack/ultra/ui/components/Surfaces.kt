@@ -1,7 +1,5 @@
 package com.gymtrack.ultra.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -30,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.gymtrack.ultra.ui.theme.GtColors
 
 /**
- * Płaska karta. [highlighted] = obrys lime (akcja dnia); [tint] = karta zabarwiona kolorem rangi.
+ * Szklana karta. [highlighted] = świetlna krawędź lime (akcja dnia); [tint] = szkło zabarwione kolorem rangi.
  */
 @Composable
 fun GtCard(
@@ -48,15 +45,9 @@ fun GtCard(
     val scale by rememberPressScale(interaction, pressedScale = 0.98f)
 
     val surfaceModifier = when {
-        tint != null -> Modifier
-            .background(lerp(GtColors.Surface, tint, 0.13f))
-            .border(1.dp, tint.copy(alpha = 0.42f), shape)
-        highlighted -> Modifier
-            .background(GtColors.Surface)
-            .border(1.dp, GtColors.Lime.copy(alpha = 0.55f), shape)
-        else -> Modifier
-            .background(GtColors.Surface)
-            .border(1.dp, GtColors.Divider, shape)
+        tint != null -> Modifier.glassSurface(shape, tint = tint, accent = tint.copy(alpha = 0.6f))
+        highlighted -> Modifier.glassSurface(shape, accent = GtColors.Lime.copy(alpha = 0.7f))
+        else -> Modifier.glassSurface(shape)
     }
     val clickModifier = if (onClick != null) {
         Modifier.clickable(
@@ -144,8 +135,7 @@ fun StatTile(
     Column(
         modifier = modifier
             .clip(shape)
-            .background(GtColors.Surface)
-            .border(1.dp, if (accent) GtColors.Lime.copy(alpha = 0.5f) else GtColors.Divider, shape)
+            .glassSurface(shape, accent = if (accent) GtColors.Lime.copy(alpha = 0.65f) else null)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {

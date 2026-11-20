@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gymtrack.ultra.ui.components.glassFill
 import com.gymtrack.ultra.core.format.Formatters
 import com.gymtrack.ultra.domain.model.ExperienceLevel
 import com.gymtrack.ultra.domain.model.TrainingGoal
@@ -367,7 +368,7 @@ private fun ToggleRow(title: String, description: String, checked: Boolean, onCh
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(GtColors.Surface)
+            .background(glassFill())
             .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

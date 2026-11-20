@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gymtrack.ultra.ui.components.glassFill
 import com.gymtrack.ultra.core.format.Formatters
 import com.gymtrack.ultra.ui.components.EmptyState
 import com.gymtrack.ultra.ui.components.GtCard
@@ -119,7 +120,7 @@ private fun RangeSelector(selected: StatsRange, onSelect: (StatsRange) -> Unit) 
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(GtColors.Surface)
+            .background(glassFill())
             .padding(4.dp)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(4.dp),

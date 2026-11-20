@@ -85,6 +85,6 @@ fun SkeletonBlock(
             .height(height)
             .alpha(alpha)
             .clip(MaterialTheme.shapes.large)
-            .background(GtColors.Surface),
+            .background(glassFill()),
     )
 }

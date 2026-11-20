@@ -13,6 +13,8 @@ import androidx.compose.ui.unit.dp
  * Bez zależności od material-icons; kolor nadaje `tint` w [androidx.compose.material3.Icon].
  */
 object GtIcons {
+    /** Panel (osobisty dashboard): cztery kafelki. */
+    val Dashboard: ImageVector by lazy { stroke("Dashboard", "M4 4 H10 V12 H4 Z M14 4 H20 V8 H14 Z M14 12 H20 V20 H14 Z M4 16 H10 V20 H4 Z") }
     val Home: ImageVector by lazy { stroke("Home", "M4 11 L12 4 L20 11 V20 H14 V14 H10 V20 H4 Z") }
     val Workout: ImageVector by lazy { stroke("Workout", "M3 9 V15 M6 7 V17 M18 7 V17 M21 9 V15 M6 12 H18") }
     val Stats: ImageVector by lazy { stroke("Stats", "M4 20 V12 M10 20 V6 M16 20 V14 M22 20 H2") }
