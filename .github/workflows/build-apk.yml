@@ -1,18 +1,21 @@
-# Buduje APK w chmurze GitHuba po każdym pushu na main.
-# Gotowy plik: zakładka Releases → "latest" → GymTrackUltra.apk
+# Buduje APK w chmurze GitHuba.
+#  • push na main  → testy + build + publikacja release "latest" (GymTrackUltra.apk)
+#  • pull request / uruchomienie ręczne → tylko testy + build (APK jako artefakt, bez publikacji)
+# Gotowy plik z main: zakładka Releases → "latest" → GymTrackUltra.apk
 # Bezpośredni link: https://github.com/<użytkownik>/<repo>/releases/latest/download/GymTrackUltra.apk
 name: Build APK
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: build-apk
+  group: build-apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -46,9 +49,22 @@ jobs:
           name: GymTrackUltra-apk
           path: GymTrackUltra.apk
 
+  # Publikacja tylko z main (nigdy z gałęzi ani pull requestu).
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: GymTrackUltra-apk
+
       - name: Publish as release "latest"
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest GymTrackUltra.apk \
