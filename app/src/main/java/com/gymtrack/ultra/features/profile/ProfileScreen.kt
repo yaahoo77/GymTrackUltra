@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -32,6 +33,7 @@ import com.gymtrack.ultra.core.format.Formatters
 import com.gymtrack.ultra.domain.progression.LevelProgress
 import com.gymtrack.ultra.ui.components.GradientProgressBar
 import com.gymtrack.ultra.ui.components.GtCard
+import com.gymtrack.ultra.ui.components.GtIcons
 import com.gymtrack.ultra.ui.components.ScreenHeader
 import com.gymtrack.ultra.ui.components.SectionLabel
 import com.gymtrack.ultra.ui.rank.RankEmblem
@@ -40,7 +42,10 @@ import com.gymtrack.ultra.ui.theme.GtColors
 import com.gymtrack.ultra.ui.theme.rememberSystemReducedMotion
 
 @Composable
-fun ProfileScreen(viewModel: ProfileViewModel = hiltViewModel()) {
+fun ProfileScreen(
+    onOpenPanel: () -> Unit = {},
+    viewModel: ProfileViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val systemReduced = rememberSystemReducedMotion()
     val settings = state.settings
@@ -114,6 +119,22 @@ fun ProfileScreen(viewModel: ProfileViewModel = hiltViewModel()) {
                     checked = settings.proteinTracking,
                     onCheckedChange = viewModel::setProteinTracking,
                 )
+            }
+        }
+        item(key = "panel") {
+            GtCard(onClick = onOpenPanel, onClickLabel = "Otwórz połączenie z Panelem", verticalSpacing = 4.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(GtIcons.Dashboard, contentDescription = null, tint = GtColors.Lime)
+                    Column(Modifier.weight(1f)) {
+                        Text("Połącz z Panelem", style = MaterialTheme.typography.titleMedium, color = GtColors.TextPrimary)
+                        Text(
+                            "Seria, tydzień i białko na Twoim dashboardzie. Opcjonalne.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = GtColors.TextSecondary,
+                        )
+                    }
+                    Icon(GtIcons.ChevronRight, contentDescription = null, tint = GtColors.TextMuted)
+                }
             }
         }
         item(key = "privacy") {

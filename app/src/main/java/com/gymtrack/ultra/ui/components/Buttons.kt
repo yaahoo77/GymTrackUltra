@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -63,7 +66,7 @@ fun NeonButton(
     enabled: Boolean = true,
     height: Dp = 56.dp,
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(18.dp)
     val interaction = remember { MutableInteractionSource() }
     val scale by rememberPressScale(interaction)
     val contentColor = if (enabled) GtColors.OnLime else GtColors.TextSecondary
@@ -76,7 +79,22 @@ fun NeonButton(
                 scaleY = scale
             }
             .clip(shape)
-            .background(if (enabled) GtColors.Lime else GtColors.Elevated)
+            .then(
+                if (enabled) {
+                    // Limonka jak lakierowane szkło: połysk od góry i jasna krawędź.
+                    Modifier
+                        .background(
+                            Brush.verticalGradient(
+                                0f to lerp(GtColors.Lime, Color.White, 0.28f),
+                                0.5f to GtColors.Lime,
+                                1f to lerp(GtColors.Lime, Color.Black, 0.08f),
+                            ),
+                        )
+                        .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Transparent)), shape)
+                } else {
+                    Modifier.glassSurface(shape)
+                },
+            )
             .clickable(
                 interactionSource = interaction,
                 indication = ripple(color = GtColors.OnLime),
@@ -111,7 +129,7 @@ fun GhostButton(
     accent: Boolean = false,
     height: Dp = 52.dp,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(16.dp)
     val interaction = remember { MutableInteractionSource() }
     val scale by rememberPressScale(interaction)
     val color = if (accent) GtColors.Lime else GtColors.TextPrimary
@@ -124,8 +142,7 @@ fun GhostButton(
                 scaleY = scale
             }
             .clip(shape)
-            .background(GtColors.Elevated)
-            .border(1.dp, if (accent) GtColors.Lime else GtColors.Outline, shape)
+            .glassSurface(shape, strong = true, accent = if (accent) GtColors.Lime else null)
             .clickable(
                 interactionSource = interaction,
                 indication = ripple(color = GtColors.Lime),
@@ -153,7 +170,7 @@ fun IconSquareButton(
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(16.dp)
     val interaction = remember { MutableInteractionSource() }
     val scale by rememberPressScale(interaction, pressedScale = 0.92f)
     Row(
@@ -164,8 +181,7 @@ fun IconSquareButton(
                 scaleY = scale
             }
             .clip(shape)
-            .background(GtColors.Surface)
-            .border(1.dp, GtColors.Outline, shape)
+            .glassSurface(shape, strong = true)
             .clickable(
                 interactionSource = interaction,
                 indication = ripple(color = GtColors.Lime),

@@ -74,13 +74,39 @@ Z wiersza poleceń:
 
 ## APK bez Android Studio (GitHub Actions)
 
-Po wrzuceniu projektu na GitHub workflow `.github/workflows/build-apk.yml` sam uruchamia testy, buduje APK
-i publikuje go jako release `latest`. Na telefonie wystarczy otworzyć:
+Po pushu na `main` workflow `.github/workflows/build-apk.yml` sam uruchamia testy, buduje APK
+i publikuje go jako release `latest`. Pull requesty i uruchomienie ręczne tylko testują i budują
+(APK jako artefakt builda, bez publikacji). Na telefonie wystarczy otworzyć:
 
 `https://github.com/<użytkownik>/<repo>/releases/latest/download/GymTrackUltra.apk`
 
 Build jest podpisany stałym kluczem debug (`app/debug.keystore`), więc kolejne wersje instalują się jako
 aktualizacja — bez kasowania zapisanych treningów. To klucz tylko do testów, nie do publikacji w Google Play.
+
+## Połączenie z Panelem (opcjonalne)
+
+Panel to osobisty dashboard właściciela (osobne repozytorium). GymTrack może po każdym treningu wysłać tam
+krótkie podsumowanie (`fitness.summary`): seria, treningi w tygodniu i cel, poziom i ranga, ostatni i następny
+trening, białko dziś. Nic więcej — historia serii, waga i dziennik zostają na telefonie.
+
+- **Profil → Połącz z Panelem**: adres Panelu (`https://panel.<tailnet>.ts.net`, tylko https) i token urządzenia
+  z Panelu (Centrum integracji → GymTrackUltra → Połącz). „Wyślij teraz”, stan ostatniej wysyłki, „Odłącz”.
+- Token: zaszyfrowany AES-GCM kluczem z **Android Keystore**, w osobnym pliku DataStore `panel_sync`,
+  **wyłączonym z kopii zapasowej**. Nigdy nie jest wyświetlany.
+- Wysyłka: **WorkManager** po `WorkoutRepository.finish()` (i 2 min po zmianie w dzienniku białka), z wymogiem
+  sieci i wykładniczym ponawianiem. Zły token / odrzucone dane nie są ponawiane. Bez połączenia nic się nie dzieje,
+  aplikacja dalej działa w pełni offline. Telefon musi być w sieci Tailscale właściciela.
+- Kod: `core/panel/` (`PanelSummaryBuilder` = te same dane co ekran Start i widżet, `PanelJson`, `PanelStore`,
+  `HttpPanelClient`, `PanelSyncWorker`, `PanelSyncScheduler`), ekran `features/panel/`. Testy: `PanelSummaryTest`.
+
+## Wygląd: „szkło z charakterem”
+
+Liquid Glass jak w Panelu, z charakterem GymTracka: grafit, **limonkowy akcent** i rangi zostają.
+`ui/components/Glass.kt`: `glassSurface` (przydymione szkło z połyskiem od góry i świetlną krawędzią),
+`AmbientBackdrop` (statyczna poświata limonki i ognia pod szkłem). Karty, kafelki, przyciski i pola są szklane,
+zaokrąglenia większe. **Pływający dock** z prawdziwym rozmyciem przewijanej treści przez bibliotekę
+[Haze](https://github.com/chrisbanes/haze) (RenderEffect na Androidzie 12+, przydymione szkło bez rozmycia na starszych).
+Karty celowo nie rozmywają tła (za nimi jest tylko statyczna poświata) — wydajność ponad efekt.
 
 ## Architektura
 

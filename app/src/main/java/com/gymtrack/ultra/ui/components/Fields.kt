@@ -28,11 +28,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gymtrack.ultra.ui.theme.GtColors
 
-enum class FieldKind { TEXT, NUMBER, DECIMAL }
+/** URL = adres (bez wielkich liter), SECRET = token: maskowany, bez podpowiedzi klawiatury. */
+enum class FieldKind { TEXT, NUMBER, DECIMAL, URL, SECRET }
 
 /** Płaskie pole tekstowe w stylu aplikacji: grafitowe tło, lime kursor i obramowanie przy edycji. */
 @Composable
@@ -49,8 +52,8 @@ fun GtTextField(
     onDone: () -> Unit = {},
 ) {
     var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(12.dp)
-    val big = kind != FieldKind.TEXT
+    val shape = RoundedCornerShape(14.dp)
+    val big = kind == FieldKind.NUMBER || kind == FieldKind.DECIMAL
     val style = TextStyle(
         color = GtColors.TextPrimary,
         fontSize = if (big) 18.sp else 16.sp,
@@ -62,6 +65,7 @@ fun GtTextField(
         onValueChange = { input ->
             val filtered = when (kind) {
                 FieldKind.TEXT -> input.replace("\n", "")
+                FieldKind.URL, FieldKind.SECRET -> input.filterNot { it.isWhitespace() }
                 FieldKind.NUMBER -> input.filter { it.isDigit() }
                 FieldKind.DECIMAL -> input.filter { it.isDigit() || it == ',' || it == '.' }
             }
@@ -75,16 +79,20 @@ fun GtTextField(
                 FieldKind.TEXT -> KeyboardType.Text
                 FieldKind.NUMBER -> KeyboardType.Number
                 FieldKind.DECIMAL -> KeyboardType.Decimal
+                FieldKind.URL -> KeyboardType.Uri
+                FieldKind.SECRET -> KeyboardType.Password
             },
+            autoCorrectEnabled = kind == FieldKind.TEXT,
             capitalization = if (kind == FieldKind.TEXT) KeyboardCapitalization.Sentences else KeyboardCapitalization.None,
             imeAction = imeAction,
         ),
         keyboardActions = KeyboardActions(onDone = { onDone() }, onNext = { onDone() }),
+        visualTransformation = if (kind == FieldKind.SECRET) PasswordVisualTransformation() else VisualTransformation.None,
         modifier = modifier
             .height(52.dp)
             .clip(shape)
-            .background(GtColors.Elevated)
-            .border(1.dp, if (focused) GtColors.Lime.copy(alpha = 0.6f) else GtColors.Elevated, shape)
+            .background(GtColors.GlassField)
+            .border(1.dp, if (focused) GtColors.Lime.copy(alpha = 0.6f) else GtColors.GlassRimLo, shape)
             .onFocusChanged { focused = it.isFocused }
             .semantics { contentDescription = label },
         decorationBox = { inner ->

@@ -24,6 +24,9 @@ import kotlinx.serialization.Serializable
 /** Dziennik białka — otwierany z karty na ekranie Start. */
 @Serializable data object NutritionRoute
 
+/** Połączenie z Panelem (osobisty dashboard) — z Profilu. */
+@Serializable data object PanelSyncRoute
+
 /** Historia treningów (ze Statystyk) i szczegóły jednej sesji. */
 @Serializable data object HistoryRoute
 @Serializable data class HistoryDetailRoute(val sessionId: Long)

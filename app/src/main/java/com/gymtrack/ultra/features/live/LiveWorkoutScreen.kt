@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gymtrack.ultra.ui.components.glassFill
 import com.gymtrack.ultra.ui.exercise.ExercisePickerSheet
 import com.gymtrack.ultra.core.format.Formatters
 import com.gymtrack.ultra.domain.model.LiveSession
@@ -140,7 +141,7 @@ fun LiveWorkoutScreen(
     }
 
     val session = state.session
-    Box(Modifier.fillMaxSize().background(GtColors.Background)) {
+    Box(Modifier.fillMaxSize()) { // tło (poświata) rysuje GymAppScaffold
         when {
             state.isLoading -> Unit
             // Po zakończeniu sesja znika z bazy chwilę przed przejściem do podsumowania — nie migamy pustym stanem.
@@ -372,7 +373,7 @@ private fun WarmupRow(done: Boolean, onChange: (Boolean) -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .background(GtColors.Surface)
+            .background(glassFill())
             .border(1.dp, if (done) GtColors.Lime.copy(alpha = 0.5f) else GtColors.Divider, MaterialTheme.shapes.large)
             .clickable(role = Role.Checkbox) { onChange(!done) }
             .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -409,7 +410,7 @@ private fun RestBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(GtColors.Surface)
+            .background(glassFill())
             .clickable(onClickLabel = "Pokaż duży timer", onClick = onExpand)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

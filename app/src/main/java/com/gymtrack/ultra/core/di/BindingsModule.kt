@@ -1,5 +1,9 @@
 package com.gymtrack.ultra.core.di
 
+import com.gymtrack.ultra.core.panel.HttpPanelClient
+import com.gymtrack.ultra.core.panel.KeystoreTokenCipher
+import com.gymtrack.ultra.core.panel.PanelClient
+import com.gymtrack.ultra.core.panel.TokenCipher
 import com.gymtrack.ultra.core.time.SystemTimeProvider
 import com.gymtrack.ultra.core.time.TimeProvider
 import com.gymtrack.ultra.data.repository.NutritionRepositoryImpl
@@ -51,4 +55,10 @@ abstract class BindingsModule {
     @Binds
     @Singleton
     abstract fun bindTimeProvider(impl: SystemTimeProvider): TimeProvider
+
+    @Binds
+    abstract fun bindTokenCipher(impl: KeystoreTokenCipher): TokenCipher
+
+    @Binds
+    abstract fun bindPanelClient(impl: HttpPanelClient): PanelClient
 }

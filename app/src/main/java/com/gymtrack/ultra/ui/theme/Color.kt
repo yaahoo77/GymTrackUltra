@@ -4,8 +4,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
 
 /**
- * Grafitowa, płaska paleta. Kolor niesie znaczenie: lime = akcja i postęp,
- * kolory rang = twoja pozycja, pomarańcz = seria. Bez poświat i gradientowych teł.
+ * Grafitowa paleta „szkła z charakterem”. Kolor niesie znaczenie: lime = akcja i postęp,
+ * kolory rang = twoja pozycja, pomarańcz = seria. Powierzchnie to przydymione szkło (ui/components/Glass.kt).
  */
 object GtColors {
     val Background = Color(0xFF121316)
@@ -30,6 +30,13 @@ object GtColors {
     val TextSoft = Color(0xFFC9CED3)
 
     val Error = Color(0xFFFF7A6B)
+
+    // Szkło: przydymiony grafit (przezroczysty), świetlna krawędź i połysk.
+    val GlassBase = Color(0x9E1E2127)
+    val GlassBaseStrong = Color(0xE01C1F23)
+    val GlassRimHi = Color(0x7AFFFFFF)
+    val GlassRimLo = Color(0x14FFFFFF)
+    val GlassField = Color(0x99282B31)
 }
 
 internal val GtColorScheme = darkColorScheme(

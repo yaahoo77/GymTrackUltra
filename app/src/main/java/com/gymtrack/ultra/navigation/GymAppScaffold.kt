@@ -15,13 +15,43 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.Role
+import com.gymtrack.ultra.ui.components.AmbientBackdrop
+import com.gymtrack.ultra.ui.components.glassRim
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,6 +83,7 @@ import com.gymtrack.ultra.features.nutrition.NutritionScreen
 import com.gymtrack.ultra.features.complete.WorkoutCompleteScreen
 import com.gymtrack.ultra.features.home.HomeScreen
 import com.gymtrack.ultra.features.live.LiveWorkoutScreen
+import com.gymtrack.ultra.features.panel.PanelSyncScreen
 import com.gymtrack.ultra.features.profile.ProfileScreen
 import com.gymtrack.ultra.features.ranks.RanksScreen
 import com.gymtrack.ultra.features.statistics.StatsScreen
@@ -72,26 +103,56 @@ fun GymAppScaffold() {
     val showBottomBar = currentDestination != null &&
         !currentDestination.hierarchy.any { it.hasRoute(LiveWorkoutRoute::class) || it.hasRoute(WorkoutCompleteRoute::class) }
 
+    val hazeState = rememberHazeState()
+    val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    // Treść kończy się nad dockiem, ale jego górne DOCK_OVERLAP przykrywa przewijaną treść — tam widać rozmycie.
+    val bottomSpace by animateDpAsState(
+        targetValue = if (showBottomBar) DOCK_HEIGHT + DOCK_MARGIN + navInset - DOCK_OVERLAP else navInset,
+        label = "dockSpace",
+    )
+
     Scaffold(
-        containerColor = GtColors.Background,
-        bottomBar = {
-            AnimatedVisibility(visible = showBottomBar, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+    ) { innerPadding ->
+        Box(Modifier.fillMaxSize()) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .hazeSource(hazeState),
+            ) {
+                AmbientBackdrop()
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .padding(bottom = bottomSpace),
+                ) {
+                    GymNavHost(navController)
+                }
+            }
+            AnimatedVisibility(
+                visible = showBottomBar,
+                enter = slideInVertically { it },
+                exit = slideOutVertically { it },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
                 GymBottomBar(
                     currentDestination = currentDestination,
                     onSelect = { navController.navigateToTopLevel(it) },
+                    hazeState = hazeState,
+                    modifier = Modifier
+                        .padding(horizontal = 14.dp)
+                        .padding(bottom = DOCK_MARGIN + navInset),
                 )
             }
-        },
-    ) { innerPadding ->
-        Box(
-            Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
-            GymNavHost(navController)
         }
     }
 }
+
+private val DOCK_HEIGHT = 68.dp
+private val DOCK_MARGIN = 12.dp
+private val DOCK_OVERLAP = 22.dp
 
 @Composable
 private fun GymNavHost(navController: NavHostController) {
@@ -172,48 +233,109 @@ private fun GymNavHost(navController: NavHostController) {
         composable<HistoryDetailRoute> {
             HistoryDetailScreen(onBack = { navController.popBackStack() })
         }
-        composable<ProfileRoute> { ProfileScreen() }
+        composable<ProfileRoute> {
+            ProfileScreen(onOpenPanel = { navController.navigate(PanelSyncRoute) { launchSingleTop = true } })
+        }
+        composable<PanelSyncRoute> {
+            PanelSyncScreen(onBack = { navController.popBackStack() })
+        }
     }
 }
 
+/**
+ * Pływający dock ze szkła: pod spodem przewija się treść, rozmyta (Haze: RenderEffect na Androidzie 12+;
+ * starsze dostają przydymione szkło bez rozmycia). Aktywna zakładka siedzi pod małą soczewką z limonkowym blaskiem.
+ */
 @Composable
 private fun GymBottomBar(
     currentDestination: NavDestination?,
     onSelect: (TopLevelDestination) -> Unit,
+    hazeState: HazeState,
+    modifier: Modifier = Modifier,
 ) {
     val haptics = rememberGtHaptics()
-    Column {
-        HorizontalDivider(color = GtColors.Divider)
-        NavigationBar(containerColor = GtColors.Background, tonalElevation = 0.dp) {
-            TopLevelDestination.entries.forEach { destination ->
-                val selected = currentDestination.isOnTab(destination)
-                NavigationBarItem(
-                    selected = selected,
-                    onClick = {
-                        if (!selected) haptics.tick()
-                        onSelect(destination)
-                    },
-                    icon = { BouncyTabIcon(destination.icon, selected) },
-                    label = {
-                        Text(
-                            text = destination.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Clip,
+    val shape = RoundedCornerShape(26.dp)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(DOCK_HEIGHT)
+            .shadow(18.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
+            .clip(shape)
+            .hazeEffect(
+                state = hazeState,
+                style = HazeStyle(
+                    backgroundColor = GtColors.Background,
+                    tint = HazeTint(GtColors.GlassBase.copy(alpha = 0.55f)),
+                    blurRadius = 22.dp,
+                    noiseFactor = 0.04f,
+                    fallbackTint = HazeTint(GtColors.GlassBaseStrong),
+                ),
+            )
+            .border(1.dp, glassRim(), shape)
+            .selectableGroup()
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TopLevelDestination.entries.forEach { destination ->
+            val selected = currentDestination.isOnTab(destination)
+            DockItem(
+                destination = destination,
+                selected = selected,
+                onClick = {
+                    if (!selected) haptics.tick()
+                    onSelect(destination)
+                },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun DockItem(
+    destination: TopLevelDestination,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(20.dp)
+    val lens by animateFloatAsState(if (selected) 1f else 0f, label = "lens")
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
+            .clip(shape)
+            .then(
+                if (lens > 0.01f) {
+                    Modifier
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.White.copy(alpha = 0.12f * lens), GtColors.Lime.copy(alpha = 0.06f * lens)),
+                            ),
+                            shape,
                         )
-                    },
-                    modifier = Modifier.semantics { contentDescription = destination.accessibilityLabel },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = GtColors.Lime,
-                        selectedTextColor = GtColors.TextPrimary,
-                        indicatorColor = Color.Transparent,
-                        unselectedIconColor = GtColors.TextMuted,
-                        unselectedTextColor = GtColors.TextMuted,
-                    ),
-                )
+                        .border(1.dp, glassRim(GtColors.Lime.copy(alpha = 0.5f * lens)), shape)
+                } else {
+                    Modifier
+                },
+            )
+            .selectable(selected = selected, onClick = onClick, role = Role.Tab)
+            .semantics { contentDescription = destination.accessibilityLabel },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+            CompositionLocalProvider(LocalContentColor provides if (selected) GtColors.Lime else GtColors.TextMuted) {
+                BouncyTabIcon(destination.icon, selected)
             }
         }
+        Text(
+            text = destination.label,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (selected) GtColors.TextPrimary else GtColors.TextMuted,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip,
+        )
     }
 }
 
@@ -226,6 +348,7 @@ private fun NavDestination?.isOnTab(destination: TopLevelDestination): Boolean {
     ) {
         return true
     }
+    if (destination == TopLevelDestination.PROFILE && hierarchy.any { it.hasRoute(PanelSyncRoute::class) }) return true
     return destination == TopLevelDestination.WORKOUT && hierarchy.any { it.hasRoute(PlanDayRoute::class) }
 }
 

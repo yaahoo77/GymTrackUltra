@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gymtrack.ultra.ui.components.glassFill
 import com.gymtrack.ultra.ui.components.IskraMood
 import com.gymtrack.ultra.ui.components.Iskra
 import com.gymtrack.ultra.core.format.Formatters
@@ -427,7 +428,7 @@ private fun StreakStep(result: WorkoutResult, onDone: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.large)
-                .background(GtColors.Surface)
+                .background(glassFill())
                 .padding(vertical = 14.dp, horizontal = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {

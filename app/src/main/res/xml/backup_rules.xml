@@ -3,4 +3,6 @@
 <full-backup-content>
     <include domain="database" path="." />
     <include domain="file" path="datastore/" />
+    <!-- Połączenie z Panelem (zaszyfrowany token) nie trafia do kopii. -->
+    <exclude domain="file" path="datastore/panel_sync.preferences_pb" />
 </full-backup-content>

@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gymtrack.ultra.ui.components.glassFill
 import com.gymtrack.ultra.domain.progression.LoadAdvice
 import com.gymtrack.ultra.core.format.Formatters
 import com.gymtrack.ultra.domain.model.LiveExercise
@@ -109,7 +110,7 @@ internal fun ExerciseCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(GtColors.Surface)
+            .background(glassFill())
             .border(1.dp, borderColor, shape)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),

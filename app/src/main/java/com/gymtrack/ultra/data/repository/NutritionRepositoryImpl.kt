@@ -1,6 +1,7 @@
 package com.gymtrack.ultra.data.repository
 
 import com.gymtrack.ultra.widget.WidgetUpdater
+import com.gymtrack.ultra.core.panel.PanelSyncScheduler
 import com.gymtrack.ultra.core.time.TimeProvider
 import com.gymtrack.ultra.database.dao.FoodDao
 import com.gymtrack.ultra.database.entity.FoodEntryEntity
@@ -19,6 +20,7 @@ class NutritionRepositoryImpl @Inject constructor(
     private val dao: FoodDao,
     private val time: TimeProvider,
     private val widgets: WidgetUpdater,
+    private val panelSync: PanelSyncScheduler,
 ) : NutritionRepository {
 
     override fun observeEntries(days: Int): Flow<List<FoodEntry>> {
@@ -42,11 +44,15 @@ class NutritionRepositoryImpl @Inject constructor(
         )
     }
 
-    private suspend fun insert(entry: FoodEntryEntity): Long = dao.insert(entry).also { widgets.refresh() }
+    private suspend fun insert(entry: FoodEntryEntity): Long = dao.insert(entry).also {
+        widgets.refresh()
+        panelSync.afterMeal()
+    }
 
     override suspend fun delete(id: Long) {
         dao.delete(id)
         widgets.refresh()
+        panelSync.afterMeal()
     }
 
     private fun FoodEntryEntity.toDomain() = FoodEntry(
