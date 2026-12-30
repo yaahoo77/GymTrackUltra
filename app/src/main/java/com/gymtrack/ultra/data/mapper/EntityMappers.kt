@@ -37,10 +37,17 @@ internal fun ExerciseEntity.toDomain(): Exercise = Exercise(
     safety = safetyTips.split(STEP_SEPARATOR).filter { it.isNotBlank() },
 )
 
+/**
+ * Starsze instalacje mają w bazie tytuły "WORKOUT A". Zmieniamy je tylko przy wyświetlaniu,
+ * zapisane sesje i plan zostają nietknięte.
+ */
+internal fun polishTitle(title: String): String =
+    if (title.startsWith("WORKOUT ")) "TRENING " + title.removePrefix("WORKOUT ") else title
+
 internal fun PlanDayWithExercises.toDomain(): PlanDay = PlanDay(
     id = day.id,
     code = day.code,
-    title = day.title,
+    title = polishTitle(day.title),
     dayOfWeek = DayOfWeek.of(day.dayOfWeek.coerceIn(1, 7)),
     position = day.position,
     exercises = exercises
@@ -61,7 +68,7 @@ internal fun PlanDayWithExercises.toDomain(): PlanDay = PlanDay(
 internal fun WorkoutSessionEntity.toSummary(): SessionSummary = SessionSummary(
     id = id,
     planDayId = planDayId,
-    title = title,
+    title = polishTitle(title),
     startedAt = Instant.ofEpochMilli(startedAt),
     endedAt = endedAt?.let(Instant::ofEpochMilli),
     warmupDone = warmupDone,

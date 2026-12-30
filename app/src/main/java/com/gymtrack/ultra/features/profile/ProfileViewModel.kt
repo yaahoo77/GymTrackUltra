@@ -2,6 +2,7 @@ package com.gymtrack.ultra.features.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gymtrack.ultra.core.reminder.TrainingReminderScheduler
 import com.gymtrack.ultra.domain.model.UserSettings
 import com.gymtrack.ultra.domain.progression.LevelProgress
 import com.gymtrack.ultra.domain.progression.LevelSystem
@@ -25,6 +26,7 @@ data class ProfileUiState(
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
+    private val reminders: TrainingReminderScheduler,
     progressRepository: ProgressRepository,
 ) : ViewModel() {
 
@@ -45,6 +47,13 @@ class ProfileViewModel @Inject constructor(
     fun setCelebrations(enabled: Boolean) = update { it.copy(celebrationsEnabled = enabled) }
     fun setWarmupReminder(enabled: Boolean) = update { it.copy(warmupReminder = enabled) }
     fun setProteinTracking(enabled: Boolean) = update { it.copy(proteinTracking = enabled) }
+    fun setTrainingReminder(enabled: Boolean, hour: Int) {
+        viewModelScope.launch {
+            settingsRepository.update { it.copy(trainingReminder = enabled, reminderHour = hour) }
+            reminders.apply(enabled, hour)
+        }
+    }
+
     fun restartOnboarding() = update { it.copy(onboardingCompleted = false) }
 
     private fun update(transform: (UserSettings) -> UserSettings) {

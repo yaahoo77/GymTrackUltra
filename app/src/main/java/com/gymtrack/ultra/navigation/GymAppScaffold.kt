@@ -151,7 +151,7 @@ fun GymAppScaffold() {
 }
 
 private val DOCK_HEIGHT = 68.dp
-private val DOCK_MARGIN = 12.dp
+private val DOCK_MARGIN = 23.dp
 private val DOCK_OVERLAP = 22.dp
 
 @Composable
@@ -254,7 +254,7 @@ private fun GymBottomBar(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberGtHaptics()
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(10.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()

@@ -89,6 +89,7 @@ fun HomeScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showStreak by rememberSaveable { mutableStateOf(false) }
+    var showSparks by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { viewModel.openLive.collect { onOpenLiveWorkout() } }
 
@@ -109,12 +110,16 @@ fun HomeScreen(
                 onOpenRanks = onOpenRanks,
                 onOpenStreak = { showStreak = true },
                 onOpenProtein = onOpenProtein,
+                onOpenSparks = { showSparks = true },
             )
         }
     }
 
     if (showStreak) {
         StreakSheet(streak = state.streak, week = state.week, onDismiss = { showStreak = false })
+    }
+    if (showSparks) {
+        SparksSheet(sparks = state.sparks, onEquip = viewModel::equip, onDismiss = { showSparks = false })
     }
 }
 
@@ -127,6 +132,7 @@ private fun HomeList(
     onOpenRanks: () -> Unit,
     onOpenStreak: () -> Unit,
     onOpenProtein: () -> Unit,
+    onOpenSparks: () -> Unit,
 ) {
     val appearRegistry = rememberAppearRegistry()
     LazyColumn(
@@ -145,7 +151,7 @@ private fun HomeList(
         state.activeSession?.let { active ->
             card("active") { ActiveSessionCard(active, onResume) }
         }
-        card("rank") { AccountRankCard(state.level, onOpenRanks) }
+        // Trening przed rangą: po ten przycisk otwiera się aplikację.
         state.today?.let { today ->
             card("today") {
                 TodayCard(
@@ -157,6 +163,8 @@ private fun HomeList(
                 )
             }
         }
+        card("sparks") { SparksCard(state, onOpenSparks) }
+        card("rank") { AccountRankCard(state.level, onOpenRanks) }
         state.protein?.let { protein -> card("protein") { ProteinCard(protein, onOpenProtein) } }
         card("streak") { StreakCard(state.streak, state.week, onOpenStreak) }
         if (state.quests.isNotEmpty()) {
@@ -204,11 +212,11 @@ private fun AccountRankCard(level: LevelProgress, onClick: () -> Unit) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(level.rank.label, style = MaterialTheme.typography.titleMedium, color = palette.text, modifier = Modifier.weight(1f))
-                    Text("LVL ${level.level}", style = MaterialTheme.typography.titleMedium, color = GtColors.TextPrimary)
+                    Text("Poziom ${level.level}", style = MaterialTheme.typography.titleMedium, color = GtColors.TextPrimary)
                 }
                 GradientProgressBar(progress = level.fraction, height = 6.dp, color = palette.text)
                 Text(
-                    if (level.isMaxLevel) "Maksymalny poziom" else "$xp / ${level.xpForNextLevel} XP do LVL ${level.level + 1}",
+                    if (level.isMaxLevel) "Maksymalny poziom" else "$xp / ${level.xpForNextLevel} XP do poziomu ${level.level + 1}",
                     style = MaterialTheme.typography.bodySmall,
                     color = GtColors.TextSecondary,
                 )
@@ -263,9 +271,9 @@ private fun TodayCard(
         when {
             hasActive -> NeonButton("WRÓĆ DO TRENINGU", onClick = onResume, leadingIcon = GtIcons.Play, modifier = Modifier.fillMaxWidth())
             card.isToday && !card.doneToday ->
-                NeonButton("START WORKOUT", onClick = onStart, leadingIcon = GtIcons.Play, modifier = Modifier.fillMaxWidth().shine(delayMillis = 1400))
+                NeonButton("ZACZNIJ TRENING", onClick = onStart, leadingIcon = GtIcons.Play, modifier = Modifier.fillMaxWidth().shine(delayMillis = 1400))
             else -> GhostButton(
-                if (card.doneToday) "Trenuj jeszcze raz" else "Zrób dziś mimo to",
+                if (card.doneToday) "Trenuj jeszcze raz" else "Trenuj dziś mimo to",
                 onClick = onStart,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -287,9 +295,9 @@ private fun StreakCard(streak: StreakState, week: List<WeekDayUi>, onClick: () -
                 )
                 Text(
                     if (streak.isSafeThisWeek) {
-                        "Tydzień zaliczony · dni wolne są OK"
+                        "Tydzień zaliczony"
                     } else {
-                        "W tym tygodniu ${streak.thisWeekCount}/${streak.weeklyMinimum} · dni wolne są OK"
+                        "W tym tygodniu ${streak.thisWeekCount} z ${Formatters.countLabel(streak.weeklyMinimum, "treningu", "treningów", "treningów")}"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = GtColors.TextSecondary,
@@ -506,7 +514,7 @@ private fun ProteinCard(protein: ProteinCardUi, onOpen: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 if (target == null) {
                     Text("Ile białka potrzebujesz?", style = MaterialTheme.typography.titleMedium, color = GtColors.TextPrimary)
-                    Text("Podaj wagę albo cel — policzę resztę.", style = MaterialTheme.typography.bodySmall, color = GtColors.TextSecondary)
+                    Text("Podaj wagę, a policzę dzienny cel.", style = MaterialTheme.typography.bodySmall, color = GtColors.TextSecondary)
                 } else {
                     val eaten = rememberCountUp(protein.eaten, durationMillis = 700)
                     Text("Białko dziś", style = MaterialTheme.typography.labelLarge, color = GtColors.TextSecondary)

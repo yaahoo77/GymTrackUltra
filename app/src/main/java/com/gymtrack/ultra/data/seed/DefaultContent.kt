@@ -471,7 +471,7 @@ object DefaultContent {
     val plan: List<SeedPlanDay> = listOf(
         SeedPlanDay(
             code = "A",
-            title = "WORKOUT A",
+            title = "TRENING A",
             dayOfWeek = DayOfWeek.MONDAY,
             items = listOf(
                 SeedPlanItem("leg_press", 3, 10, 12, 120),
@@ -484,7 +484,7 @@ object DefaultContent {
         ),
         SeedPlanDay(
             code = "B",
-            title = "WORKOUT B",
+            title = "TRENING B",
             dayOfWeek = DayOfWeek.WEDNESDAY,
             items = listOf(
                 SeedPlanItem("goblet_squat", 3, 8, 10, 120),
@@ -497,7 +497,7 @@ object DefaultContent {
         ),
         SeedPlanDay(
             code = "C",
-            title = "WORKOUT C",
+            title = "TRENING C",
             dayOfWeek = DayOfWeek.FRIDAY,
             items = listOf(
                 SeedPlanItem("db_romanian_deadlift", 3, 8, 10, 120),

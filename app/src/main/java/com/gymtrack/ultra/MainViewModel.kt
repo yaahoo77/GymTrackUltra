@@ -3,6 +3,7 @@ package com.gymtrack.ultra
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gymtrack.ultra.core.reminder.TrainingReminderScheduler
 import com.gymtrack.ultra.data.seed.DatabaseSeeder
 import com.gymtrack.ultra.domain.model.UserSettings
 import com.gymtrack.ultra.domain.repository.SettingsRepository
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -26,6 +28,7 @@ sealed interface AppState {
 class MainViewModel @Inject constructor(
     private val seeder: DatabaseSeeder,
     settingsRepository: SettingsRepository,
+    reminders: TrainingReminderScheduler,
 ) : ViewModel() {
 
     private val seeded = MutableStateFlow(false)
@@ -43,6 +46,10 @@ class MainViewModel @Inject constructor(
                 startupError.value = "Nie udało się przygotować planu. Uruchom aplikację ponownie."
             }
             seeded.value = true
+        }
+        viewModelScope.launch {
+            val settings = settingsRepository.settings.first()
+            reminders.apply(settings.trainingReminder, settings.reminderHour)
         }
     }
 

@@ -160,8 +160,8 @@ fun PanelSyncScreen(
                 GtCard(verticalSpacing = 6.dp) {
                     SectionLabel("Co trafia do Panelu")
                     Text(
-                        "Seria, treningi w tym tygodniu, poziom i ranga, ostatni i następny trening, białko dziś. " +
-                            "Nic więcej: historia serii, waga i dziennik zostają na telefonie.",
+                        "Seria, treningi w tym tygodniu, poziom i ranga, ostatni trening (nazwa, czas, objętość), następny trening i białko dziś. " +
+                            "Historii serii, wagi ani dziennika białka Panel nie dostaje.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = GtColors.TextSoft,
                     )

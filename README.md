@@ -4,7 +4,7 @@ Natywna aplikacja treningowa na Androida — Kotlin, Jetpack Compose, Material 3
 Styl **Cyber Lime Dark**: prawie czarne tło, jeden neonowy akcent, duże liczby, satysfakcjonujące mikrointerakcje.
 Działa w 100% offline, bez konta, wszystkie dane zostają na telefonie.
 
-## Stan projektu (v0.8)
+## Stan projektu (v0.9)
 
 | Etap | Zakres | Status |
 |---|---|---|
@@ -14,19 +14,31 @@ Działa w 100% offline, bez konta, wszystkie dane zostają na telefonie.
 | 6 | Gamifikacja: rangi, seria z płomieniem, wyzwania, rekordy, awanse | ✅ (część) |
 | 6 | Animacje ćwiczeń, maskotka Iskra, „życie” w interfejsie | ✅ |
 | — | Onboarding, historia, mapa mięśni, widżet, edycja planu, podpowiedź ciężaru | ✅ |
+| — | Szybki zapis serii, stoper, skrzynki i kolekcja Iskier, przypomnienie | ✅ |
 | — | Wykresy w Statystykach, eksport/import, skaner kodów kreskowych | ⏭ następne |
 
 ### Co działa
 
-- **START WORKOUT** tworzy sesję z planu i otwiera trening na żywo: ciężar podpowiadany z ostatniego razu,
+- **ZACZNIJ TRENING** tworzy sesję z planu i otwiera trening na żywo: ciężar podpowiadany z ostatniego razu,
   duży przycisk zaliczenia z wibracją i drobinkami, COFNIJ, +seria, „Lżej −10%”, notatka, technika.
+- **Szybki zapis serii**: pasek na dole treningu zawsze pokazuje, która seria jest teraz (kropki = zrobione serie),
+  z ciężarem i powtórzeniami na przyciskach − / + i jednym dużym „ZALICZ SERIĘ”. To samo z powiadomienia, bez
+  odblokowywania telefonu. Zmieniony ciężar przechodzi na dalsze serie (piramida zostaje nietknięta), „Inne ćwiczenie”
+  omija zajętą maszynę. Wspólna logika: `domain/plan/NextSet.kt` i `SetLogging.kt`.
+- **Stoper** przy ćwiczeniach na czas: 3 sekundy na zajęcie pozycji, wibracja na dolnej i górnej granicy celu,
+  STOP od razu zapisuje serię. Ekran nie gaśnie, dopóki stoper działa.
 - **Timer przerwy** startuje sam, ±15 s, pomiń, pełny ekran z pierścieniem. Działa w tle dzięki usłudze
   pierwszoplanowej — powiadomienie z odliczaniem i wibracją na koniec przerwy.
 - **Przerwany trening** wraca po ponownym otwarciu aplikacji (karta „Trening w toku”).
-- **Podsumowanie**: WORKOUT COMPLETE z liczeniem XP, konfetti, rekordy, punkty rang, wyzwania, osiągnięcia,
+- **Podsumowanie**: TRENING ZROBIONY z liczeniem XP, konfetti, rekordy, punkty rang, wyzwania, osiągnięcia,
   porównanie objętości → **awans rangi** (odznaka obraca się i ląduje) → **ekran serii** (płomień rośnie, licznik przeskakuje).
 - **Rangi**: drabinka Żelazo → Brąz → Srebro → Złoto → Platyna → Szmaragd → Diament → Mistrz → Legenda (I–III).
   Ranga konta z poziomu, osobna ranga dla 8 partii mięśni. Autorskie odznaki rysowane w Compose.
+- **Skrzynka po treningu**: losowo 2, 4, 7 albo 15 iskierek (50/30/15/5%), za które odblokowuje się 10 wyglądów Iskry.
+  Jedna skrzynka dziennie, tylko za ukończony trening; nic nie przepada i nic nie daje samo wejście do aplikacji.
+  Liczone z historii (`domain/progression/Sparks.kt`), bez zmian w bazie, więc stare treningi też się liczą.
+- **Przypomnienie** (Profil, domyślnie wyłączone): jedno powiadomienie o 7, 12, 17 albo 19 w dzień treningowy,
+  jeśli treningu jeszcze nie było.
 - **Seria**: liczy treningi; wystarczą 2 w tygodniu, dni wolne nie przerywają. Tarcza za każde 4 pełne tygodnie.
 - **Wyzwania tygodnia**: 3 rotujące zadania z nagrodą XP, liczone z prawdziwych danych.
 - **Plan z klasyków**: FBW A/B/C wyłącznie z ćwiczeń, które robi każdy na siłowni (suwnica, wyciskanie hantli,
@@ -187,9 +199,10 @@ na trening. Dywizja n → n+1 kosztuje 40 + 15·n pkt (Złoto ~3 mies., Legenda 
 **Rekordy osobiste**: rekord ciężaru tylko przy czystej serii (powtórzenia ≥ dolnej granicy zakresu),
 powtórzenia ponad górną granicę nie dają rekordu — to sygnał, żeby dołożyć ciężaru, a nie iść do upadku.
 
-**Osiągnięcia** (12): FIRST REP, FIRST WORKOUT, WARM-UP RITUAL, FULL CYCLE, 10/50/100 WORKOUTS,
-CONSISTENT BUILDER (4 tyg. z rzędu ≥ 2 treningi), STEADY QUARTER (12 tyg.), SMART LOAD (świadome zmniejszenie
-ciężaru), TECHNIQUE MASTER (technika wszystkich ćwiczeń z planu), PLAN ARCHITECT. Bez rankingów i porównywania ciał.
+**Osiągnięcia** (15): PIERWSZA SERIA, PIERWSZY TRENING, ZAWSZE ROZGRZANY, PEŁNY TYDZIEŃ, 10/50/100 TRENINGÓW,
+MIESIĄC Z RZĘDU (4 tyg. z rzędu ≥ 2 treningi), KWARTAŁ Z RZĘDU (12 tyg.), Z GŁOWĄ (świadome zmniejszenie
+ciężaru), ZNAWCA TECHNIKI (technika wszystkich ćwiczeń z planu), PO SWOJEMU (zmiana planu), W OGNIU (seria 10 treningów),
+ŁOWCA REKORDÓW (10 rekordów), ZŁOTY MIĘSIEŃ (partia na Złocie). Bez rankingów i porównywania ciał.
 
 ## Dostępność i ruch
 
@@ -199,6 +212,5 @@ ciężaru), TECHNIQUE MASTER (technika wszystkich ćwiczeń z planu), PLAN ARCHI
 
 ## Typografia
 
-Makiety używają Space Grotesk (nagłówki, liczby) i Inter (treść). Kod korzysta na razie z systemowego sans-serif.
-Żeby podpiąć fonty: pobierz pliki `.ttf` z fonts.google.com do `app/src/main/res/font/`
-i zmień `DisplayFamily` / `BodyFamily` w `ui/theme/Type.kt`.
+Space Grotesk (nagłówki, liczby) i Inter (treść), pliki w `app/src/main/res/font/`, rodziny w `ui/theme/Type.kt`.
+Pliki zawierają znaki łacińskie z polskimi literami. Obie czcionki są na licencji OFL (`app/src/main/assets/licenses/`).

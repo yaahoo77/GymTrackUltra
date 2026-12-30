@@ -55,7 +55,7 @@ fun WorkoutPlanScreen(
         item(key = "header") {
             ScreenHeader(
                 title = "Plan FBW",
-                subtitle = "Full Body · ${state.days.size} dni w tygodniu",
+                subtitle = "Całe ciało · ${state.days.size} dni w tygodniu",
             )
         }
         if (state.isLoading) {
@@ -168,13 +168,13 @@ private fun RecoveryCard() {
             SectionLabel("Dni regeneracji", color = GtColors.Lime)
         }
         Text(
-            "Między treningami mięśnie się odbudowują i właśnie wtedy rośnie siła. " +
-                "Nie musisz trenować codziennie — 3 dobre sesje w tygodniu to świetny plan.",
+            "Mięśnie odbudowują się między treningami, dlatego plan ma dni wolne. " +
+                "Trzy treningi w tygodniu wystarczą.",
             style = MaterialTheme.typography.bodyMedium,
             color = GtColors.TextSoft,
         )
         Text(
-            "Ból ≠ postęp. Ostry ból w trakcie ćwiczenia = przerwij serię.",
+            "Czujesz ostry ból w trakcie ćwiczenia? Przerwij serię.",
             style = MaterialTheme.typography.bodySmall,
             color = GtColors.TextSecondary,
         )

@@ -14,6 +14,8 @@ import com.gymtrack.ultra.domain.progression.LevelProgress
 import com.gymtrack.ultra.domain.progression.LevelSystem
 import com.gymtrack.ultra.domain.progression.MuscleRank
 import com.gymtrack.ultra.domain.progression.QuestProgress
+import com.gymtrack.ultra.domain.progression.SparkBook
+import com.gymtrack.ultra.domain.progression.SparkState
 import com.gymtrack.ultra.domain.progression.StreakState
 import java.time.Instant
 import java.time.ZoneId
@@ -61,6 +63,8 @@ data class HomeUiState(
     val showWarmupHint: Boolean = true,
     /** null = śledzenie białka wyłączone w Profilu. */
     val protein: ProteinCardUi? = null,
+    /** Iskierki ze skrzynek i postęp do nowej Iskry. */
+    val sparks: SparkState = SparkState(0),
 )
 
 /** Czysta funkcja: dane → stan ekranu. Testowalna bez Androida. */
@@ -120,8 +124,8 @@ internal object HomeStateFactory {
                 dayId = day.id,
                 eyebrow = when {
                     tp.isToday && tp.doneToday -> "DZIŚ ZROBIONE"
-                    tp.isToday -> "TODAY'S WORKOUT"
-                    else -> "NEXT WORKOUT"
+                    tp.isToday -> "DZISIEJSZY TRENING"
+                    else -> "NASTĘPNY TRENING"
                 },
                 whenText = when (tp.daysUntil) {
                     0 -> Formatters.capitalize(Formatters.dayName(day.dayOfWeek))
@@ -173,6 +177,7 @@ internal object HomeStateFactory {
                 .filter { it.isUnlocked }
                 .maxByOrNull { it.unlockedAt ?: 0L },
             showWarmupHint = settings.warmupReminder,
+            sparks = SparkBook.state(progress.completedSessions, zone),
         )
     }
 

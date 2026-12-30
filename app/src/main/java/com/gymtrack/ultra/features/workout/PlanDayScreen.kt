@@ -92,7 +92,7 @@ fun PlanDayScreen(
                     )
                 }
                 NeonButton(
-                    text = if (hasActive) "WRÓĆ DO TRENINGU" else "START WORKOUT",
+                    text = if (hasActive) "WRÓĆ DO TRENINGU" else "ZACZNIJ TRENING",
                     onClick = viewModel::startWorkout,
                     leadingIcon = GtIcons.Play,
                     modifier = Modifier

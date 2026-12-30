@@ -25,8 +25,8 @@ object GtColors {
     val Shield = Color(0xFF7FB8FF)
 
     val TextPrimary = Color(0xFFF4F5F6)
-    val TextSecondary = Color(0xFF9AA1A8)
-    val TextMuted = Color(0xFF6B7279)
+    val TextSecondary = Color(0xFFADB4BB)
+    val TextMuted = Color(0xFF8E959C)
     val TextSoft = Color(0xFFC9CED3)
 
     val Error = Color(0xFFFF7A6B)

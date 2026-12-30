@@ -1,5 +1,10 @@
 package com.gymtrack.ultra.features.profile
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,12 +29,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gymtrack.ultra.ui.components.shine
 import com.gymtrack.ultra.BuildConfig
 import com.gymtrack.ultra.core.format.Formatters
+import com.gymtrack.ultra.domain.plan.ReminderPlanner
 import com.gymtrack.ultra.domain.progression.LevelProgress
 import com.gymtrack.ultra.ui.components.GradientProgressBar
 import com.gymtrack.ultra.ui.components.GtCard
@@ -49,6 +56,7 @@ fun ProfileScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val systemReduced = rememberSystemReducedMotion()
     val settings = state.settings
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -71,7 +79,7 @@ fun ProfileScreen(
                     color = GtColors.TextPrimary,
                 )
                 Text(
-                    "Pozostałe dni to regeneracja. Brak treningu nigdy nie odbiera XP.",
+                    "Pozostałe dni są wolne. Za opuszczony trening nie tracisz XP.",
                     style = MaterialTheme.typography.bodySmall,
                     color = GtColors.TextSecondary,
                 )
@@ -79,13 +87,13 @@ fun ProfileScreen(
         }
         item(key = "settings") {
             GtCard(verticalSpacing = 0.dp) {
-                SectionLabel("Wrażenia")
+                SectionLabel("Animacje i wibracje")
                 SettingSwitch(
                     title = "Ogranicz animacje",
                     description = if (systemReduced) {
-                        "Animacje są wyłączone w ustawieniach Androida — respektujemy to."
+                        "Masz wyłączone animacje w ustawieniach Androida, więc tu też ich nie ma."
                     } else {
-                        "Tylko krótkie przenikania, bez drobinek i konfetti."
+                        "Ekrany tylko się przenikają, bez drobinek i konfetti."
                     },
                     checked = settings.reduceMotion || systemReduced,
                     enabled = !systemReduced,
@@ -94,14 +102,14 @@ fun ProfileScreen(
                 HorizontalDivider(color = GtColors.Divider)
                 SettingSwitch(
                     title = "Wibracje",
-                    description = "Krótka haptyka po zaliczonej serii i końcu przerwy.",
+                    description = "Po zaliczonej serii i na koniec przerwy.",
                     checked = settings.hapticsEnabled,
                     onCheckedChange = viewModel::setHaptics,
                 )
                 HorizontalDivider(color = GtColors.Divider)
                 SettingSwitch(
-                    title = "Efekty celebracji",
-                    description = "Konfetti i drobinki po treningu i awansie.",
+                    title = "Konfetti i drobinki",
+                    description = "Po treningu i awansie.",
                     checked = settings.celebrationsEnabled,
                     onCheckedChange = viewModel::setCelebrations,
                 )
@@ -121,6 +129,38 @@ fun ProfileScreen(
                 )
             }
         }
+        item(key = "reminder") {
+            GtCard(verticalSpacing = 8.dp) {
+                SettingSwitch(
+                    title = "Przypomnienie o treningu",
+                    description = "Jedno powiadomienie w dzień treningowy, jeśli treningu jeszcze nie było.",
+                    checked = settings.trainingReminder,
+                    onCheckedChange = { enabled ->
+                        if (enabled && Build.VERSION.SDK_INT >= 33) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        viewModel.setTrainingReminder(enabled, settings.reminderHour)
+                    },
+                )
+                if (settings.trainingReminder) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ReminderPlanner.HOURS.forEach { hour ->
+                            val selected = hour == settings.reminderHour
+                            Text(
+                                "$hour:00",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = if (selected) GtColors.OnLime else GtColors.TextSoft,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (selected) GtColors.Lime else GtColors.Elevated)
+                                    .clickable(role = Role.RadioButton) { viewModel.setTrainingReminder(true, hour) }
+                                    .padding(vertical = 14.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
         item(key = "panel") {
             GtCard(onClick = onOpenPanel, onClickLabel = "Otwórz połączenie z Panelem", verticalSpacing = 4.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -128,7 +168,7 @@ fun ProfileScreen(
                     Column(Modifier.weight(1f)) {
                         Text("Połącz z Panelem", style = MaterialTheme.typography.titleMedium, color = GtColors.TextPrimary)
                         Text(
-                            "Seria, tydzień i białko na Twoim dashboardzie. Opcjonalne.",
+                            "Wysyła podsumowanie treningu na Twój dashboard. Opcjonalne.",
                             style = MaterialTheme.typography.bodySmall,
                             color = GtColors.TextSecondary,
                         )
@@ -141,8 +181,8 @@ fun ProfileScreen(
             GtCard(verticalSpacing = 6.dp) {
                 SectionLabel("Twoje dane")
                 Text(
-                    "Wszystko zostaje na tym telefonie. Bez konta, bez reklam, bez śledzenia. " +
-                        "Nie pytamy o wiek ani zdjęcia. Wagę podajesz tylko, jeśli chcesz policzyć białko — " +
+                    "Treningi i ustawienia są na tym telefonie oraz w kopii zapasowej Androida, jeśli masz ją włączoną. " +
+                        "Nie ma konta ani reklam. Waga służy tylko do liczenia białka " +
                         "i możesz ją usunąć w dzienniku białka.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = GtColors.TextSoft,
@@ -179,7 +219,7 @@ private fun RankCard(level: LevelProgress, completedWorkouts: Int) {
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(level.rank.label, style = MaterialTheme.typography.titleMedium, color = palette.text)
-                Text("LVL ${level.level}", style = MaterialTheme.typography.displaySmall, color = GtColors.TextPrimary)
+                Text("Poziom ${level.level}", style = MaterialTheme.typography.displaySmall, color = GtColors.TextPrimary)
                 Text(
                     Formatters.countLabel(completedWorkouts, "trening", "treningi", "treningów"),
                     style = MaterialTheme.typography.bodySmall,
@@ -190,7 +230,7 @@ private fun RankCard(level: LevelProgress, completedWorkouts: Int) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row {
                 Text(
-                    if (level.isMaxLevel) "Maksymalny poziom" else "Do LVL ${level.level + 1}",
+                    if (level.isMaxLevel) "Maksymalny poziom" else "Do poziomu ${level.level + 1}",
                     style = MaterialTheme.typography.bodySmall,
                     color = GtColors.TextSecondary,
                     modifier = Modifier.weight(1f),

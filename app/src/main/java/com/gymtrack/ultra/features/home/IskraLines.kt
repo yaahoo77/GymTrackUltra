@@ -15,12 +15,12 @@ internal object IskraLines {
         "Dotknij miniaturki ćwiczenia, a pokażę Ci cały ruch.",
         "Tempo: w dół powoli, w górę pewnie.",
         "Ostatnie powtórzenia mają być ciężkie, ale czyste.",
-        "„Lżej −10%” to mądry trening, nie porażka.",
-        "Dni wolne nie gaszą serii — wystarczą 2 treningi w tygodniu.",
-        "Sen i woda robią połowę roboty.",
+        "Ciężko dziś idzie? Dotknij „Lżej −10%” przy ćwiczeniu.",
+        "Dni wolne nie gaszą serii. Wystarczą 2 treningi w tygodniu.",
+        "Weź butelkę wody, zanim zaczniesz pierwszą serię.",
         "Coś boli? Przerwij. Nie trenujemy przez ból.",
-        "Rekord liczy się tylko przy czystej technice.",
-        "Białko najłatwiej rozłożyć na 3–4 posiłki. Jajka, skyr i twaróg robią robotę.",
+        "Rekord ciężaru zaliczę, jeśli zrobisz co najmniej dolną granicę powtórzeń.",
+        "Białko łatwiej rozłożyć na 3–4 posiłki, na przykład jajka rano i twaróg wieczorem.",
     )
 
     fun headline(state: HomeUiState): IskraLine {
@@ -29,15 +29,15 @@ internal object IskraLines {
         val streak = state.streak
         return when {
             active != null -> IskraLine("${active.title} w toku · ${active.done}/${active.planned} serii. Wracamy?", IskraMood.FOCUS)
-            streak.shieldUsedLastWeek -> IskraLine("Tarcza uratowała Twoją serię. Płomień dalej płonie!", IskraMood.CHEER)
-            today == null -> IskraLine("Ułóż plan, a ja dopilnuję reszty.", IskraMood.HAPPY)
-            today.isToday && today.doneToday -> IskraLine("Zrobione! Teraz regeneracja — to też część treningu.", IskraMood.CHEER)
+            streak.shieldUsedLastWeek -> IskraLine("Zeszły tydzień był słabszy, ale tarcza uratowała serię.", IskraMood.CHEER)
+            today == null -> IskraLine("Nie widzę planu. Uruchom aplikację jeszcze raz.", IskraMood.HAPPY)
+            today.isToday && today.doneToday -> IskraLine("Zrobione. Resztę dnia masz na odpoczynek.", IskraMood.CHEER)
             today.isToday && streak.isLit -> IskraLine(
-                "Dziś ${today.title}. Seria: ${Formatters.countLabel(streak.current, "trening", "treningi", "treningów")} — dokładamy?",
+                "Dziś ${today.title}, a w serii masz już ${Formatters.countLabel(streak.current, "trening", "treningi", "treningów")}.",
                 IskraMood.HAPPY,
             )
             today.isToday -> IskraLine("Dziś ${today.title}. Zaczynamy od rozgrzewki?", IskraMood.HAPPY)
-            else -> IskraLine("Dzień wolny. Mięśnie rosną właśnie teraz.", IskraMood.SLEEPY)
+            else -> IskraLine("Dziś wolne. Wracamy ${today.whenText.lowercase()}.", IskraMood.SLEEPY)
         }
     }
 

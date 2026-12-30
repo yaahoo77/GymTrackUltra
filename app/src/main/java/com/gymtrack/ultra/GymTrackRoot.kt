@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,8 +21,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gymtrack.ultra.domain.model.UserSettings
+import com.gymtrack.ultra.domain.progression.IskraSkin
 import com.gymtrack.ultra.features.onboarding.OnboardingScreen
 import com.gymtrack.ultra.navigation.GymAppScaffold
+import com.gymtrack.ultra.ui.components.LocalIskraSkin
 import com.gymtrack.ultra.ui.components.Wordmark
 import com.gymtrack.ultra.ui.theme.GtColors
 import com.gymtrack.ultra.ui.theme.GtMotion
@@ -57,10 +60,12 @@ fun GymTrackRoot(viewModel: MainViewModel = hiltViewModel()) {
                 animationSpec = tween(if (motion.reduced) 0 else 350),
                 label = "appState",
             ) { target ->
-                when (target) {
-                    RootScreen.LAUNCH -> LaunchScreen()
-                    RootScreen.ONBOARDING -> OnboardingScreen()
-                    RootScreen.APP -> GymAppScaffold()
+                CompositionLocalProvider(LocalIskraSkin provides IskraSkin.byName(settings.iskraSkin)) {
+                    when (target) {
+                        RootScreen.LAUNCH -> LaunchScreen()
+                        RootScreen.ONBOARDING -> OnboardingScreen()
+                        RootScreen.APP -> GymAppScaffold()
+                    }
                 }
             }
         }

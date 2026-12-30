@@ -132,7 +132,7 @@ fun NutritionScreen(
                 IconSquareButton(icon = GtIcons.ChevronLeft, contentDescription = "Wróć", onClick = onBack)
                 Column {
                     Text("Białko", style = MaterialTheme.typography.headlineSmall, color = GtColors.TextPrimary)
-                    Text("Bez liczenia kalorii — tylko to, co buduje mięśnie.", style = MaterialTheme.typography.bodySmall, color = GtColors.TextSecondary)
+                    Text("Same gramy białka, bez kalorii.", style = MaterialTheme.typography.bodySmall, color = GtColors.TextSecondary)
                 }
             }
             when {
@@ -167,7 +167,7 @@ private fun DisabledState(onEnable: () -> Unit) {
         GtCard {
             Text("Śledzenie białka jest wyłączone", style = MaterialTheme.typography.titleMedium, color = GtColors.TextPrimary)
             Text(
-                "Możesz je włączyć tutaj albo w Profilu. Wpisy z wcześniej zostały na telefonie.",
+                "Możesz je włączyć tutaj albo w Profilu. Wcześniejsze wpisy się zachowały.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = GtColors.TextSecondary,
             )
@@ -324,7 +324,7 @@ private fun GoalOption(goal: ProteinGoal, selected: Boolean, onClick: () -> Unit
 private fun PrivacyNote() {
     Text(
         "Wartości są orientacyjne. Masz specjalną dietę albo problemy zdrowotne? Zapytaj lekarza lub dietetyka. " +
-            "Waga zostaje tylko na tym telefonie i możesz ją w każdej chwili usunąć.",
+            "Waga nie trafia do Panelu i możesz ją w każdej chwili usunąć.",
         style = MaterialTheme.typography.bodySmall,
         color = GtColors.TextMuted,
         modifier = Modifier.padding(horizontal = 4.dp),
@@ -453,7 +453,7 @@ private fun ProteinList(
                     SectionLabel(if (state.todayEntries.isEmpty()) "Dziś" else "Dziś · ${state.todayEntries.size}")
                     if (state.todayEntries.isEmpty()) {
                         Text(
-                            "Jeszcze nic. Dodaj pierwszy posiłek — jednym kliknięciem wyżej.",
+                            "Jeszcze nic. Wybierz produkt z listy wyżej.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = GtColors.TextSecondary,
                         )
@@ -523,7 +523,7 @@ private fun HeroCard(state: ProteinUiState, target: Int) {
                 )
                 Text(
                     if (state.reachedToday) {
-                        "Nie musisz dobijać więcej — tyle wystarczy."
+                        "Więcej dziś nie potrzebujesz."
                     } else {
                         "Najłatwiej rozłożyć białko na 3–4 posiłki."
                     },

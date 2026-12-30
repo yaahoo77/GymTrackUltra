@@ -170,6 +170,7 @@ class PlanRepositoryImpl @Inject constructor(
     private suspend fun markPlanEdited() {
         progressDao.insertUnlocks(listOf(AchievementUnlockEntity(Achievements.PLAN_ARCHITECT, time.now().toEpochMilli())))
     }
-
-    private fun defaultRange(timed: Boolean): Pair<Int, Int> = if (timed) 20 to 40 else 8 to 12
 }
+
+/** Zakres po zmianie jednostki: sekundy albo powtórzenia. Wspólny dla planu i trwającego treningu. */
+internal fun defaultRange(timed: Boolean): Pair<Int, Int> = if (timed) 20 to 40 else 8 to 12

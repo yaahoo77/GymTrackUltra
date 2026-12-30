@@ -19,9 +19,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -55,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -69,6 +72,7 @@ import com.gymtrack.ultra.ui.exercise.ExercisePickerSheet
 import com.gymtrack.ultra.core.format.Formatters
 import com.gymtrack.ultra.domain.model.LiveSession
 import com.gymtrack.ultra.domain.model.RestTimer
+import com.gymtrack.ultra.domain.plan.NextSetPlanner
 import com.gymtrack.ultra.features.workout.TechniqueSheet
 import com.gymtrack.ultra.ui.components.EmptyState
 import com.gymtrack.ultra.ui.components.GhostButton
@@ -171,7 +175,7 @@ fun LiveWorkoutScreen(
             snackbar,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = if (timer != null) 92.dp else 16.dp),
+                .padding(bottom = if (timer != null) 288.dp else 212.dp),
         )
 
         AnimatedVisibility(
@@ -255,10 +259,10 @@ private fun LiveContent(
     }
     val elapsed = (now - session.startedAt.toEpochMilli()) / 1000
 
-    // Bieżące ćwiczenie = pierwsze z niezaliczonymi seriami. Gdy się zmienia, lista sama do niego dojeżdża.
+    // Bieżące ćwiczenie = to z paska na dole. Gdy się zmienia, lista sama do niego dojeżdża.
     val listState = rememberLazyListState()
     val reducedMotion = LocalGtMotion.current.reduced
-    val currentIndex = session.exercises.indexOfFirst { !it.isDone }
+    val currentIndex = session.exercises.indexOfFirst { it.sessionExerciseId == state.next?.exercise?.sessionExerciseId }
     val currentId = session.exercises.getOrNull(currentIndex)?.sessionExerciseId
     var scrolledTo by rememberSaveable { mutableStateOf<Long?>(null) }
     LaunchedEffect(currentId) {
@@ -363,6 +367,17 @@ private fun LiveContent(
                     onExpand = onExpandRest,
                 )
             }
+        }
+        // Przy otwartej klawiaturze pasek zasłoniłby pole, w którym się pisze.
+        val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        if (!keyboardOpen) {
+            QuickLogBar(
+                next = state.next,
+                hasOther = state.next?.let { NextSetPlanner.otherExerciseId(session, it.exercise.sessionExerciseId) } != null,
+                onLog = viewModel::onQuickLog,
+                onOther = viewModel::onOtherExercise,
+                onFinish = onFinishClick,
+            )
         }
     }
 }
@@ -516,11 +531,11 @@ private fun FinishDialog(
         text = {
             Text(
                 when {
-                    !anyDone -> "Nic nie zostało zaliczone. Możesz wrócić do treningu albo go odrzucić."
+                    !anyDone -> "Wróć do treningu albo go odrzuć."
                     session.completedPlannedSets < session.plannedSets ->
                         "Zaliczone serie: ${session.completedPlannedSets} z ${session.plannedSets}. " +
-                            "Niezaliczone nie liczą się do XP — i to jest w porządku, jeśli tak podpowiada ciało."
-                    else -> "Wszystkie serie zaliczone. Czas na podsumowanie!"
+                            "Za pozostałe nie dostaniesz XP."
+                    else -> "Wszystkie serie zaliczone."
                 },
                 color = GtColors.TextSoft,
             )
