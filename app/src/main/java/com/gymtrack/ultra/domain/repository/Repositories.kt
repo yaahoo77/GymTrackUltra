@@ -56,6 +56,9 @@ interface WorkoutRepository {
     suspend fun startOrResume(planDayId: Long): Long
     suspend fun updateSetValues(setId: Long, weightKg: Double?, reps: Int?, durationSeconds: Int?)
     suspend fun setCompleted(setId: Long, completed: Boolean)
+
+    /** Zapis wartości i zaliczenie serii w jednym kroku. [carryWeight] = nowy ciężar dalszych serii (id serii → kg). */
+    suspend fun completeSet(setId: Long, weightKg: Double?, reps: Int?, durationSeconds: Int?, carryWeight: Map<Long, Double>)
     suspend fun addSet(sessionExerciseId: Long)
     suspend fun setWarmupDone(sessionId: Long, done: Boolean)
     suspend fun setNote(sessionExerciseId: Long, note: String?)

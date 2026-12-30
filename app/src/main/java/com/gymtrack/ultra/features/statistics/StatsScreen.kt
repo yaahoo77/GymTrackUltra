@@ -100,11 +100,11 @@ fun StatsScreen(
             item(key = "empty") {
                 GtCard {
                     EmptyState(
-                        title = if (state.hasAnyHistory) "Pusto w tym zakresie" else "Laboratorium czeka na dane",
+                        title = if (state.hasAnyHistory) "Pusto w tym zakresie" else "Jeszcze nic tu nie ma",
                         message = if (state.hasAnyHistory) {
                             "Wybierz dłuższy okres, żeby zobaczyć wcześniejsze treningi."
                         } else {
-                            "Zrób pierwszy trening — wykresy ciężaru i kalendarz pojawią się tu same."
+                            "Po pierwszym treningu zobaczysz tu liczbę treningów, czas i serie."
                         },
                         icon = GtIcons.Stats,
                     )

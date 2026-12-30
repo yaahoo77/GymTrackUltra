@@ -100,7 +100,7 @@ fun HistoryScreen(
                 GtCard {
                     EmptyState(
                         title = "Jeszcze pusto",
-                        message = "Każdy ukończony trening pojawi się tutaj — z seriami, ciężarami i rekordami.",
+                        message = "Po pierwszym treningu znajdziesz tu serie, ciężary i rekordy.",
                         icon = GtIcons.Clock,
                     )
                 }
@@ -186,7 +186,7 @@ fun HistoryDetailScreen(
         HistoryDetailUiState.Loading -> Column(Modifier.fillMaxSize()) { BackHeader("Trening", null, onBack) }
         HistoryDetailUiState.NotFound -> Column(Modifier.fillMaxSize()) {
             BackHeader("Trening", null, onBack)
-            EmptyState("Nie ma takiego treningu", "Mógł zostać usunięty.")
+            EmptyState("Nie ma takiego treningu", "Wróć do historii i wybierz inny.")
         }
         is HistoryDetailUiState.Ready -> {
             val detail = current.detail

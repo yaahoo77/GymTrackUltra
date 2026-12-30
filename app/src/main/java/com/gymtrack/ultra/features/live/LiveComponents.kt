@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gymtrack.ultra.ui.components.glassFill
+import com.gymtrack.ultra.domain.plan.NextSetPlanner
 import com.gymtrack.ultra.domain.progression.LoadAdvice
 import com.gymtrack.ultra.core.format.Formatters
 import com.gymtrack.ultra.domain.model.LiveExercise
@@ -296,11 +297,11 @@ private fun SetRow(
         mutableStateOf((if (timed) set.durationSeconds else set.reps)?.toString().orEmpty())
     }
     val previous = exercise.previous.getOrNull(set.index) ?: exercise.previous.lastOrNull()
-    val weightHint = previous?.weightKg?.let(Formatters::weightNumber) ?: "—"
-    val valueHint = when {
-        timed -> (previous?.durationSeconds ?: exercise.targetMin).toString()
-        else -> (previous?.reps ?: exercise.targetMax).toString()
-    }
+    val weightHint = previous?.weightKg?.takeIf { !set.completed }?.let(Formatters::weightNumber) ?: "—"
+    val valueHint = NextSetPlanner.suggestedValue(exercise, set).toString()
+    // Zaliczona seria pokazuje to, co jest w bazie, nawet gdy zapisał ją pasek albo powiadomienie.
+    val shownWeight = if (set.completed) set.weightKg?.let(Formatters::weightNumber).orEmpty() else weightText
+    val shownValue = if (set.completed) (if (timed) set.durationSeconds else set.reps)?.toString().orEmpty() else valueText
     val rowBg by animateColorAsState(
         if (set.completed) GtColors.Lime.copy(alpha = 0.08f) else Color.Transparent,
         tween(200),
@@ -322,7 +323,7 @@ private fun SetRow(
             modifier = Modifier.width(24.dp),
         )
         NumberField(
-            value = weightText,
+            value = shownWeight,
             placeholder = weightHint,
             decimal = true,
             enabled = !set.completed,
@@ -334,7 +335,7 @@ private fun SetRow(
             modifier = Modifier.weight(1f),
         )
         NumberField(
-            value = valueText,
+            value = shownValue,
             placeholder = valueHint,
             decimal = false,
             enabled = !set.completed,

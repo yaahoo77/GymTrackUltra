@@ -99,7 +99,7 @@ fun TechniqueSheet(
                 SectionLabel("Technika")
                 if (exercise.technique.isEmpty()) {
                     Text(
-                        "To Twoje własne ćwiczenie. Zapisz wskazówki w notatce podczas treningu — zobaczysz je następnym razem.",
+                        "To Twoje własne ćwiczenie, więc nie ma tu opisu techniki.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = GtColors.TextSecondary,
                     )
@@ -136,7 +136,7 @@ fun TechniqueSheet(
                     Text("•  $tip", style = MaterialTheme.typography.bodyMedium, color = GtColors.TextPrimary)
                 }
                 Text(
-                    "Trenuj w zakresie powtórzeń, nie do upadku. Jeśli coś boli — przerwij i zapytaj trenera.",
+                    "Trenuj w zakresie powtórzeń, nie do upadku. Jeśli coś boli, przerwij i zapytaj trenera.",
                     style = MaterialTheme.typography.bodySmall,
                     color = GtColors.TextSoft,
                 )

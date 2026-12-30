@@ -2,36 +2,43 @@ package com.gymtrack.ultra.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.gymtrack.ultra.R
 
 /**
  * Typografia: ciężkie, ciasne nagłówki i cyfry tabelaryczne ("tnum"),
  * żeby animowane liczniki nie skakały w poziomie.
  *
- * Makiety używają Space Grotesk (nagłówki/liczby) i Inter (treść). Na razie
- * korzystamy z systemowego sans-serif; podmiana na pliki w res/font to zmiana
- * tylko tych dwóch stałych.
+ * Space Grotesk: nagłówki i liczby. Inter: treść. Pliki w res/font mają znaki
+ * latin + latin-ext (polskie litery), licencje OFL są w assets/licenses.
  */
-val DisplayFamily: FontFamily = FontFamily.SansSerif
-val BodyFamily: FontFamily = FontFamily.SansSerif
+val DisplayFamily: FontFamily = FontFamily(
+    Font(R.font.space_grotesk_medium, FontWeight.Medium),
+    Font(R.font.space_grotesk_bold, FontWeight.Bold),
+)
+val BodyFamily: FontFamily = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+)
 
 private const val TABULAR = "tnum"
 
 val GtTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = DisplayFamily, fontWeight = FontWeight.Black,
+        fontFamily = DisplayFamily, fontWeight = FontWeight.Bold,
         fontSize = 56.sp, lineHeight = 58.sp, letterSpacing = (-1.6).sp,
         fontFeatureSettings = TABULAR,
     ),
     displayMedium = TextStyle(
-        fontFamily = DisplayFamily, fontWeight = FontWeight.Black,
+        fontFamily = DisplayFamily, fontWeight = FontWeight.Bold,
         fontSize = 44.sp, lineHeight = 46.sp, letterSpacing = (-1.2).sp,
         fontFeatureSettings = TABULAR,
     ),
     displaySmall = TextStyle(
-        fontFamily = DisplayFamily, fontWeight = FontWeight.Black,
+        fontFamily = DisplayFamily, fontWeight = FontWeight.Bold,
         fontSize = 38.sp, lineHeight = 40.sp, letterSpacing = (-1.1).sp,
         fontFeatureSettings = TABULAR,
     ),
@@ -69,7 +76,7 @@ val GtTypography = Typography(
     ),
     bodySmall = TextStyle(
         fontFamily = BodyFamily, fontWeight = FontWeight.Normal,
-        fontSize = 12.sp, lineHeight = 16.sp,
+        fontSize = 13.sp, lineHeight = 18.sp,
     ),
     labelLarge = TextStyle(
         fontFamily = DisplayFamily, fontWeight = FontWeight.Bold,
@@ -77,10 +84,10 @@ val GtTypography = Typography(
     ),
     labelMedium = TextStyle(
         fontFamily = BodyFamily, fontWeight = FontWeight.SemiBold,
-        fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 1.7.sp,
+        fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.8.sp,
     ),
     labelSmall = TextStyle(
         fontFamily = BodyFamily, fontWeight = FontWeight.SemiBold,
-        fontSize = 10.sp, lineHeight = 14.sp, letterSpacing = 0.4.sp,
+        fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.sp,
     ),
 )

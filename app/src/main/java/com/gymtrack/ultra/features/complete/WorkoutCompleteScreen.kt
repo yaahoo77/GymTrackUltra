@@ -52,6 +52,7 @@ import com.gymtrack.ultra.ui.components.Iskra
 import com.gymtrack.ultra.core.format.Formatters
 import com.gymtrack.ultra.domain.model.RankUp
 import com.gymtrack.ultra.domain.model.WorkoutResult
+import com.gymtrack.ultra.domain.progression.IskraSkin
 import com.gymtrack.ultra.domain.progression.RecordType
 import com.gymtrack.ultra.ui.components.ConfettiBurst
 import com.gymtrack.ultra.ui.components.EmptyState
@@ -73,7 +74,7 @@ import kotlinx.coroutines.delay
 import java.time.DayOfWeek
 import kotlin.math.roundToInt
 
-private enum class Step { SUMMARY, RANKS, STREAK }
+private enum class Step { SUMMARY, CHEST, RANKS, STREAK }
 
 @Composable
 fun WorkoutCompleteScreen(
@@ -90,15 +91,16 @@ fun WorkoutCompleteScreen(
             EmptyState("Nie znaleziono treningu", "Podsumowanie nie jest dostępne.")
             NeonButton("WRÓĆ", onClick = onDone, modifier = Modifier.fillMaxWidth())
         }
-        is CompleteUiState.Ready -> CompleteFlow(s.result, onDone)
+        is CompleteUiState.Ready -> CompleteFlow(s.result, viewModel::equip, onDone)
     }
 }
 
 @Composable
-private fun CompleteFlow(result: WorkoutResult, onDone: () -> Unit) {
+private fun CompleteFlow(result: WorkoutResult, onEquip: (IskraSkin) -> Unit, onDone: () -> Unit) {
     var step by rememberSaveable { mutableStateOf(Step.SUMMARY) }
     val haptics = rememberGtHaptics()
-    LaunchedEffect(step) { if (step != Step.STREAK) haptics.celebrate() }
+    LaunchedEffect(step) { if (step == Step.SUMMARY || step == Step.RANKS) haptics.celebrate() }
+    val afterChest = if (result.rankUps.isNotEmpty()) Step.RANKS else Step.STREAK
 
     AnimatedContent(
         targetState = step,
@@ -106,9 +108,8 @@ private fun CompleteFlow(result: WorkoutResult, onDone: () -> Unit) {
         label = "completeStep",
     ) { current ->
         when (current) {
-            Step.SUMMARY -> SummaryStep(result) {
-                step = if (result.rankUps.isNotEmpty()) Step.RANKS else Step.STREAK
-            }
+            Step.SUMMARY -> SummaryStep(result) { step = if (result.sparks != null) Step.CHEST else afterChest }
+            Step.CHEST -> result.sparks?.let { reward -> ChestStep(reward, onEquip) { step = afterChest } }
             Step.RANKS -> RankUpStep(result.rankUps) { step = Step.STREAK }
             Step.STREAK -> StreakStep(result, onDone)
         }
@@ -174,7 +175,7 @@ private fun SummaryStep(result: WorkoutResult, onNext: () -> Unit) {
             item {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        "WORKOUT COMPLETE",
+                        "TRENING ZROBIONY",
                         style = MaterialTheme.typography.headlineLarge,
                         color = GtColors.TextPrimary,
                         modifier = Modifier.semantics { heading() },
@@ -203,7 +204,7 @@ private fun SummaryStep(result: WorkoutResult, onNext: () -> Unit) {
                             modifier = Modifier.weight(1f),
                         )
                         Text(
-                            if (levelUp) "AWANS NA LVL ${result.levelAfter.level}!" else "LVL ${result.levelAfter.level}",
+                            if (levelUp) "AWANS NA POZIOM ${result.levelAfter.level}!" else "Poziom ${result.levelAfter.level}",
                             style = MaterialTheme.typography.titleSmall,
                             color = if (levelUp) GtColors.Lime else GtColors.TextSecondary,
                         )
@@ -284,7 +285,7 @@ private fun SummaryStep(result: WorkoutResult, onNext: () -> Unit) {
                 item {
                     val change = ((result.volumeKg - previous) / previous * 100).roundToInt()
                     GtCard(modifier = Modifier.fillMaxWidth()) {
-                        SectionTitle("Vs. poprzedni ${result.title}")
+                        SectionTitle("W porównaniu z poprzednim razem")
                         Row {
                             Text("Objętość", style = MaterialTheme.typography.bodyMedium, color = GtColors.TextSoft, modifier = Modifier.weight(1f))
                             Text(
@@ -463,9 +464,9 @@ private fun StreakStep(result: WorkoutResult, onDone: () -> Unit) {
 
         Text(
             when {
-                streak.shieldUsedLastWeek -> "Tarcza ochroniła serię w zeszłym tygodniu. Dobrze, że wróciłeś!"
-                streak.isSafeThisWeek -> "Ten tydzień zaliczony. Dni wolne są OK — ogień nie zgaśnie."
-                else -> "Jeszcze ${streak.neededThisWeek} w tym tygodniu, żeby ogień płonął dalej. Dni wolne nie przerywają serii."
+                streak.shieldUsedLastWeek -> "W zeszłym tygodniu serię uratowała tarcza."
+                streak.isSafeThisWeek -> "Ten tydzień masz już zaliczony, więc seria jest bezpieczna."
+                else -> "Jeszcze ${Formatters.countLabel(streak.neededThisWeek, "trening", "treningi", "treningów")} w tym tygodniu i seria zostaje. Dni wolne jej nie przerywają."
             },
             style = MaterialTheme.typography.bodyMedium,
             color = GtColors.TextSecondary,
@@ -475,7 +476,7 @@ private fun StreakStep(result: WorkoutResult, onDone: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(GtIcons.Shield, contentDescription = null, tint = GtColors.Shield, modifier = Modifier.size(18.dp))
                 Text(
-                    "Tarcze: ${streak.shields} — uratują serię w słabszym tygodniu",
+                    "Tarcze na słabszy tydzień: ${streak.shields}",
                     style = MaterialTheme.typography.bodySmall,
                     color = GtColors.Shield,
                 )

@@ -1,6 +1,8 @@
 package com.gymtrack.ultra.domain.model
 
 import com.gymtrack.ultra.domain.nutrition.ProteinGoal
+import com.gymtrack.ultra.domain.plan.ReminderPlanner
+import com.gymtrack.ultra.domain.progression.IskraSkin
 import java.time.DayOfWeek
 
 enum class TrainingGoal(val label: String) {
@@ -35,6 +37,11 @@ data class UserSettings(
     val bodyWeightKg: Double? = null,
     val proteinGoal: ProteinGoal = ProteinGoal.TRAINING,
     val manualProteinTarget: Int? = null,
+    /** Nazwa z [com.gymtrack.ultra.domain.progression.IskraSkin]. */
+    val iskraSkin: String = IskraSkin.CLASSIC.name,
+    /** Przypomnienie w dni treningowe; domyślnie wyłączone. */
+    val trainingReminder: Boolean = false,
+    val reminderHour: Int = ReminderPlanner.DEFAULT_HOUR,
 ) {
     companion object {
         val DEFAULT_TRAINING_DAYS: Set<DayOfWeek> =

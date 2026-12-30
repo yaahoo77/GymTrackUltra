@@ -50,7 +50,7 @@ object XpCalculator {
     const val MAX_PER_WORKOUT = COMPLETION_BASE + PLAN_MAX + WARMUP_BONUS + FULL_PLAN_BONUS
 
     const val DAILY_LIMIT_NOTE =
-        "XP za trening liczy się raz dziennie. Dzisiejsza praca jest zapisana — regeneracja też buduje siłę."
+        "XP za trening liczy się raz dziennie. Ten trening jest zapisany w historii."
 
     /** Suma min(zaliczone, zaplanowane) po ćwiczeniach: dokładanie serii nie zwiększa XP. */
     fun cappedCompletedSets(targetsAndCompleted: List<Pair<Int, Int>>): Int =

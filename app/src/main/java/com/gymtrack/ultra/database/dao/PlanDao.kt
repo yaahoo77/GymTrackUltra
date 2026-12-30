@@ -59,9 +59,6 @@ interface PlanDao {
     @Query("DELETE FROM plan_exercises WHERE id = :id")
     suspend fun deleteExercise(id: Long)
 
-    @Query("UPDATE plan_exercises SET exerciseId = :newExerciseId WHERE planDayId = :dayId AND exerciseId = :oldExerciseId")
-    suspend fun replaceInDay(dayId: Long, oldExerciseId: String, newExerciseId: String)
-
     @Query("SELECT * FROM plan_days ORDER BY position")
     suspend fun getDays(): List<PlanDayEntity>
 

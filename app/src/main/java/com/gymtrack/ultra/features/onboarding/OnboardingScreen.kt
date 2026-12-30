@@ -186,13 +186,13 @@ fun OnboardingScreen(viewModel: OnboardingViewModel = hiltViewModel()) {
                 when (current) {
                     0 -> {
                         Title("Cześć! Jestem Iskra.")
-                        Body("Poprowadzę Cię przez trening: plan, ciężary, przerwy i postępy. Bez konta — wszystko zostaje na telefonie.")
+                        Body("Powiem Ci, co dziś ćwiczysz, z jakim ciężarem i jak długo odpoczywać. Konta nie potrzebujesz.")
                         SectionLabel("Jak mam się do Ciebie zwracać? (opcjonalnie)")
                         GtTextField(value = name, onValueChange = { name = it }, placeholder = "Imię albo ksywka", maxLength = 24, modifier = Modifier.fillMaxWidth())
                     }
                     1 -> {
                         Title("Po co trenujesz?")
-                        Body("Dopasuję podpowiedzi. Zawsze możesz to zmienić w Profilu.")
+                        Body("Odpowiedź zobaczysz w Profilu. Żeby ją zmienić, przejdź kreator jeszcze raz.")
                         TrainingGoal.entries.forEach { option ->
                             OptionRow(option.label, selected = option == goal) { goal = option; haptics.tick() }
                         }
@@ -205,7 +205,7 @@ fun OnboardingScreen(viewModel: OnboardingViewModel = hiltViewModel()) {
                     }
                     2 -> {
                         Title("Kiedy ćwiczysz?")
-                        Body("Wybierz ${defaults.planDays} dni — tyle ma Twój plan. Pozostałe to regeneracja, która nie przerywa serii.")
+                        Body("Wybierz ${defaults.planDays} dni, bo tyle ma Twój plan. Dni wolne nie przerywają serii.")
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             DayOfWeek.values().forEach { day ->
                                 val selected = day.value in days
@@ -234,7 +234,7 @@ fun OnboardingScreen(viewModel: OnboardingViewModel = hiltViewModel()) {
                     }
                     3 -> {
                         Title("Białko (opcjonalnie)")
-                        Body("Podaj wagę, a policzę dzienny cel białka. Możesz to pominąć — waga zostaje tylko na telefonie.")
+                        Body("Podaj wagę, a policzę dzienny cel białka. Możesz to pominąć i wrócić do tego później.")
                         GtTextField(
                             value = weightText,
                             onValueChange = { weightText = it },
@@ -252,17 +252,17 @@ fun OnboardingScreen(viewModel: OnboardingViewModel = hiltViewModel()) {
                         }
                         val preview = viewModel.proteinPreview(weightText, proteinGoal)
                         Text(
-                            preview?.let { "Twój cel: $it g białka dziennie" } ?: "Bez wagi — ten krok zostanie pominięty.",
+                            preview?.let { "Twój cel: $it g białka dziennie" } ?: "Bez wagi pominiemy ten krok.",
                             style = MaterialTheme.typography.titleSmall,
                             color = if (preview != null) GtColors.Lime else GtColors.TextMuted,
                         )
                     }
                     else -> {
                         Title("Jak ma się zachowywać aplikacja?")
-                        Body("Bez uzależniających powiadomień i bez kar za odpoczynek. Reszta zależy od Ciebie.")
-                        ToggleRow("Ogranicz animacje", "Tylko krótkie przenikania, bez drobinek.", reduceMotion) { reduceMotion = it }
+                        Body("Wszystko zmienisz później w Profilu.")
+                        ToggleRow("Ogranicz animacje", "Ekrany tylko się przenikają, bez drobinek.", reduceMotion) { reduceMotion = it }
                         ToggleRow("Wibracje", "Po zaliczonej serii i na koniec przerwy.", hapticsOn) { hapticsOn = it }
-                        ToggleRow("Efekty celebracji", "Konfetti po treningu i awansie.", celebrations) { celebrations = it }
+                        ToggleRow("Konfetti i drobinki", "Po treningu i awansie.", celebrations) { celebrations = it }
                     }
                 }
             }

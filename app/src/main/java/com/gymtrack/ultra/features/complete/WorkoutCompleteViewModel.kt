@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.gymtrack.ultra.domain.model.WorkoutResult
+import com.gymtrack.ultra.domain.progression.IskraSkin
+import com.gymtrack.ultra.domain.repository.SettingsRepository
 import com.gymtrack.ultra.domain.repository.WorkoutRepository
 import com.gymtrack.ultra.navigation.WorkoutCompleteRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -24,12 +26,18 @@ sealed interface CompleteUiState {
 class WorkoutCompleteViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val workout: WorkoutRepository,
+    private val settings: SettingsRepository,
 ) : ViewModel() {
 
     private val sessionId = savedStateHandle.toRoute<WorkoutCompleteRoute>().sessionId
 
     private val _state = MutableStateFlow<CompleteUiState>(CompleteUiState.Loading)
     val state: StateFlow<CompleteUiState> = _state.asStateFlow()
+
+    /** Zakłada nową Iskrę ze skrzynki. */
+    fun equip(skin: IskraSkin) {
+        viewModelScope.launch { settings.update { it.copy(iskraSkin = skin.name) } }
+    }
 
     init {
         viewModelScope.launch {

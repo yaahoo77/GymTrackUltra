@@ -69,7 +69,7 @@ fun StreakSheet(
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Rule(GtIcons.Flame, "Seria liczy treningi. Wystarczy ${Formatters.countLabel(streak.weeklyMinimum, "trening", "treningi", "treningów")} w tygodniu.")
-                Rule(GtIcons.Moon, "Dni wolne nigdy nie przerywają serii — regeneracja to część planu.")
+                Rule(GtIcons.Moon, "Dni wolne nie przerywają serii.")
                 Rule(
                     GtIcons.Shield,
                     "Za każde ${StreakCalculator.WEEKS_PER_SHIELD} pełne tygodnie dostajesz tarczę (maks. ${StreakCalculator.MAX_SHIELDS}). " +

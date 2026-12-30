@@ -191,7 +191,7 @@ private fun MusclesTab(state: RanksUiState, onOpenMuscle: (MuscleRank) -> Unit) 
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Text(
-                        "Kolor partii = jej ranga. Szare jeszcze czekają na pierwsze serie. Dotknij, żeby zobaczyć szczegóły.",
+                        "Kolor pokazuje rangę, a szare partie czekają na pierwszą serię. Dotknij partii, żeby zobaczyć szczegóły.",
                         style = MaterialTheme.typography.bodySmall,
                         color = GtColors.TextMuted,
                     )
@@ -228,11 +228,11 @@ private fun AccountCard(level: LevelProgress) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Ranga konta", style = MaterialTheme.typography.bodySmall, color = GtColors.TextSecondary)
                 Text(level.rank.label, style = MaterialTheme.typography.headlineSmall, color = palette.text)
-                Text("LVL ${level.level} · ${level.totalXp} XP", style = MaterialTheme.typography.bodyMedium, color = GtColors.TextPrimary)
+                Text("Poziom ${level.level} · ${level.totalXp} XP", style = MaterialTheme.typography.bodyMedium, color = GtColors.TextPrimary)
                 GradientProgressBar(progress = level.fraction, height = 5.dp, color = palette.text)
                 level.rank.next?.let { next ->
                     Text(
-                        "${next.label} od LVL ${firstLevelFor(next)}",
+                        "${next.label} od poziomu ${firstLevelFor(next)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = GtColors.TextSecondary,
                     )
@@ -299,8 +299,8 @@ private fun MuscleSheet(rank: MuscleRank, names: Map<String, String>, onDismiss:
             }
             Text(
                 "Seria z planu: +${MuscleScoring.PRIMARY_SET} pkt (partia główna) lub +${MuscleScoring.SECONDARY_SET} (pomocnicza). " +
-                    "Rekord osobisty: +${MuscleScoring.RECORD_BONUS}. Maks. ${MuscleScoring.SESSION_CAP} pkt na trening — " +
-                    "rangę buduje regularność, nie jeden ciężki dzień.",
+                    "Rekord osobisty: +${MuscleScoring.RECORD_BONUS} pkt. " +
+                    "Za jeden trening partia dostaje najwyżej ${MuscleScoring.SESSION_CAP} pkt.",
                 style = MaterialTheme.typography.bodySmall,
                 color = GtColors.TextSecondary,
                 textAlign = TextAlign.Center,
@@ -321,7 +321,7 @@ private fun LadderTab(level: LevelProgress) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Text(
                 "9 rang, każda z dywizjami I–III (Legenda bez dywizji). Ranga konta rośnie z poziomem, " +
-                    "rangi mięśni — z punktami za serie.",
+                    "a rangi mięśni z punktami za serie.",
                 style = MaterialTheme.typography.bodySmall,
                 color = GtColors.TextSecondary,
             )
@@ -348,7 +348,7 @@ private fun LadderTab(level: LevelProgress) {
                     textAlign = TextAlign.Center,
                 )
                 Text(
-                    "LVL ${firstLevelFor(rank)}+ · ${MuscleRankCurve.totalFor(rank.index)} pkt",
+                    "Poziom ${firstLevelFor(rank)}+\n${MuscleRankCurve.totalFor(rank.index)} pkt",
                     style = MaterialTheme.typography.labelSmall,
                     color = GtColors.TextMuted,
                     textAlign = TextAlign.Center,

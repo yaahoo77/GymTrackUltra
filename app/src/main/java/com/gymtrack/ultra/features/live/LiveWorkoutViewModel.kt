@@ -11,6 +11,9 @@ import com.gymtrack.ultra.domain.model.LiveSession
 import com.gymtrack.ultra.domain.model.LiveSet
 import com.gymtrack.ultra.domain.model.RestTimer
 import com.gymtrack.ultra.domain.model.TrackingType
+import com.gymtrack.ultra.domain.plan.NextSet
+import com.gymtrack.ultra.domain.plan.NextSetPlanner
+import com.gymtrack.ultra.domain.plan.SetLogging
 import com.gymtrack.ultra.domain.repository.RestTimerRepository
 import com.gymtrack.ultra.domain.repository.WorkoutRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,9 +24,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 data class LiveUiState(
@@ -33,6 +41,8 @@ data class LiveUiState(
     /** Zmienia się, gdy wartości serii zmieniły się "z zewnątrz" (np. Lżej −10%) — pola wczytują je na nowo. */
     val inputRevision: Int = 0,
     val isFinishing: Boolean = false,
+    /** Seria do zrobienia teraz; null, gdy wszystko zaliczone. */
+    val next: NextSet? = null,
 )
 
 sealed interface LiveEvent {
@@ -48,6 +58,7 @@ class LiveWorkoutViewModel @Inject constructor(
     private val rest: RestTimerRepository,
     plan: PlanRepository,
     private val service: WorkoutServiceController,
+    private val logging: SetLogging,
 ) : ViewModel() {
 
     private val revision = MutableStateFlow(0)
@@ -58,8 +69,16 @@ class LiveWorkoutViewModel @Inject constructor(
         rest.timer,
         revision,
         finishing,
-    ) { session, timer, rev, isFinishing ->
-        LiveUiState(isLoading = false, session = session, timer = timer, inputRevision = rev, isFinishing = isFinishing)
+        logging.focus,
+    ) { session, timer, rev, isFinishing, focus ->
+        LiveUiState(
+            isLoading = false,
+            session = session,
+            timer = timer,
+            inputRevision = rev,
+            isFinishing = isFinishing,
+            next = session?.let { NextSetPlanner.next(it, focus) },
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LiveUiState())
 
     /** Biblioteka ćwiczeń do zamiany. */
@@ -68,6 +87,27 @@ class LiveWorkoutViewModel @Inject constructor(
 
     private val _events = Channel<LiveEvent>(Channel.BUFFERED)
     val events: Flow<LiveEvent> = _events.receiveAsFlow()
+
+    init {
+        // Seria zapisana z paska albo powiadomienia zmienia też ciężar dalszych serii: pola muszą go wczytać.
+        viewModelScope.launch {
+            workout.observeActiveSession()
+                .map { it?.completedSetsTotal }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { reloadInputs() }
+        }
+    }
+
+    /**
+     * Każe polom wczytać wartości z bazy, ale dopiero gdy ekran ma już nowe dane. Wcześniej pole potrafiło
+     * odświeżyć się za szybko i zostawało ze starym ciężarem.
+     */
+    private suspend fun reloadInputs() {
+        val fresh = workout.observeActiveSession().first()
+        withTimeoutOrNull(1_000) { uiState.first { it.session == fresh } }
+        revision.value += 1
+    }
 
     fun onScreenShown() = service.ensureRunning()
 
@@ -90,26 +130,37 @@ class LiveWorkoutViewModel @Inject constructor(
                 workout.setCompleted(set.id, false)
                 return@launchSafely
             }
-            val timed = exercise.exercise.trackingType == TrackingType.TIME
             val weight = Formatters.parseWeight(weightText) ?: set.weightKg
-            val value = Formatters.parseCount(valueText) ?: placeholderValue(exercise, set)
-            if (timed) {
-                workout.updateSetValues(set.id, weight, null, value)
-            } else {
-                workout.updateSetValues(set.id, weight, value, null)
-            }
-            workout.setCompleted(set.id, true)
-
-            val session = uiState.value.session
-            val isLastOverall = session != null && session.exercises.all { ex ->
-                ex.sets.all { it.completed || it.id == set.id }
-            }
-            if (!isLastOverall && exercise.restSeconds > 0) {
-                val nextLabel = nextUpLabel(session, exercise, set)
-                rest.start(exercise.restSeconds, nextLabel)
-            }
-            _events.send(LiveEvent.SetCompleted(set.id, "Seria ${set.index + 1} zaliczona"))
+            val value = Formatters.parseCount(valueText) ?: NextSetPlanner.suggestedValue(exercise, set)
+            logSet(exercise, set, weight, value)
         }
+    }
+
+    /** Zapis z paska na dole: jedno dotknięcie. */
+    fun onQuickLog(next: NextSet, weightKg: Double?, value: Int) {
+        launchSafely {
+            // Dwa szybkie dotknięcia trafiają w tę samą serię: druga próba nic nie robi.
+            val current = workout.observeActiveSession().first()?.exercises
+                ?.flatMap { it.sets }?.firstOrNull { it.id == next.set.id }
+            if (current == null || current.completed) return@launchSafely
+            logSet(next.exercise, next.set, weightKg, value)
+        }
+    }
+
+    /** Maszyna zajęta: pasek przechodzi do kolejnego niedokończonego ćwiczenia. */
+    fun onOtherExercise() {
+        val state = uiState.value
+        val session = state.session ?: return
+        val current = state.next?.exercise?.sessionExerciseId ?: return
+        NextSetPlanner.otherExerciseId(session, current)?.let(logging::focusOn)
+    }
+
+    private suspend fun logSet(exercise: LiveExercise, set: LiveSet, weightKg: Double?, value: Int) {
+        val session = uiState.value.session ?: return
+        logging.log(session, exercise, set, weightKg, value)
+        val left = NextSetPlanner.withCompleted(session, set.id).let { it.plannedSets - it.completedPlannedSets }
+        val tail = if (left > 0) "Zostało ${Formatters.countLabel(left, "seria", "serie", "serii")}." else "To była ostatnia."
+        _events.send(LiveEvent.SetCompleted(set.id, "Seria ${set.index + 1} zaliczona. $tail"))
     }
 
     fun onUndo(setId: Long) {
@@ -132,17 +183,17 @@ class LiveWorkoutViewModel @Inject constructor(
     fun onLighter(exercise: LiveExercise) {
         launchSafely {
             workout.applyLighterLoad(exercise.sessionExerciseId)
-            revision.value += 1
-            _events.send(LiveEvent.Message("Ciężar −10%. Dobra decyzja — technika przede wszystkim."))
+            reloadInputs()
+            _events.send(LiveEvent.Message("Ciężar zmniejszony o 10%."))
         }
     }
 
     fun onSwap(exercise: LiveExercise, newExerciseId: String, alsoInPlan: Boolean) {
         launchSafely {
             workout.swapExercise(exercise.sessionExerciseId, newExerciseId, alsoInPlan)
-            revision.value += 1
+            reloadInputs()
             _events.send(
-                LiveEvent.Message(if (alsoInPlan) "Zamienione — także w planie." else "Zamienione na dziś. Plan bez zmian."),
+                LiveEvent.Message(if (alsoInPlan) "Zamienione, także w planie." else "Zamienione na dziś. Plan bez zmian."),
             )
         }
     }
@@ -166,12 +217,13 @@ class LiveWorkoutViewModel @Inject constructor(
             try {
                 val id = workout.finish(session.id)
                 rest.clear()
+                logging.focusOn(null)
                 _events.send(LiveEvent.Finished(id))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 finishing.value = false
-                _events.send(LiveEvent.Message("Nie udało się zakończyć treningu. Twoje serie są zapisane — spróbuj ponownie."))
+                _events.send(LiveEvent.Message("Nie udało się zakończyć treningu. Serie są zapisane, spróbuj ponownie."))
             }
         }
     }
@@ -183,6 +235,7 @@ class LiveWorkoutViewModel @Inject constructor(
             try {
                 rest.clear()
                 workout.discard(session.id)
+                logging.focusOn(null)
                 _events.send(LiveEvent.Discarded)
             } catch (e: CancellationException) {
                 throw e
@@ -193,21 +246,6 @@ class LiveWorkoutViewModel @Inject constructor(
         }
     }
 
-    private fun placeholderValue(exercise: LiveExercise, set: LiveSet): Int {
-        val previous = exercise.previous.getOrNull(set.index) ?: exercise.previous.lastOrNull()
-        return when (exercise.exercise.trackingType) {
-            TrackingType.TIME -> previous?.durationSeconds ?: exercise.targetMin
-            TrackingType.REPS -> previous?.reps ?: exercise.targetMax
-        }
-    }
-
-    private fun nextUpLabel(session: LiveSession?, exercise: LiveExercise, justDone: LiveSet): String {
-        val remainingHere = exercise.sets.firstOrNull { !it.completed && it.id != justDone.id }
-        if (remainingHere != null) return "${exercise.exercise.namePl}, seria ${remainingHere.index + 1}"
-        val next = session?.exercises?.firstOrNull { ex -> ex.position > exercise.position && ex.sets.any { !it.completed } }
-        return next?.exercise?.namePl ?: exercise.exercise.namePl
-    }
-
     private fun launchSafely(block: suspend () -> Unit) {
         viewModelScope.launch {
             try {
@@ -215,7 +253,7 @@ class LiveWorkoutViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _events.send(LiveEvent.Message("Coś poszło nie tak przy zapisie. Spróbuj jeszcze raz."))
+                _events.send(LiveEvent.Message("Nie udało się zapisać. Spróbuj jeszcze raz."))
             }
         }
     }

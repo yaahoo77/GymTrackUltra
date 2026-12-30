@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.gymtrack.ultra.features.nutrition.ProteinStateFactory
 import com.gymtrack.ultra.domain.repository.NutritionRepository
 import com.gymtrack.ultra.core.time.TimeProvider
+import com.gymtrack.ultra.domain.progression.IskraSkin
 import com.gymtrack.ultra.domain.repository.PlanRepository
 import com.gymtrack.ultra.domain.repository.ProgressRepository
 import com.gymtrack.ultra.domain.repository.SettingsRepository
@@ -25,7 +26,7 @@ import javax.inject.Inject
 class HomeViewModel @Inject constructor(
     planRepository: PlanRepository,
     progressRepository: ProgressRepository,
-    settingsRepository: SettingsRepository,
+    private val settingsRepository: SettingsRepository,
     nutritionRepository: NutritionRepository,
     private val workoutRepository: WorkoutRepository,
     private val time: TimeProvider,
@@ -47,6 +48,11 @@ class HomeViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = HomeUiState(),
     )
+
+    /** Zakłada wybraną Iskrę z kolekcji. */
+    fun equip(skin: IskraSkin) {
+        viewModelScope.launch { settingsRepository.update { it.copy(iskraSkin = skin.name) } }
+    }
 
     private val _openLive = Channel<Unit>(Channel.BUFFERED)
     val openLive: Flow<Unit> = _openLive.receiveAsFlow()

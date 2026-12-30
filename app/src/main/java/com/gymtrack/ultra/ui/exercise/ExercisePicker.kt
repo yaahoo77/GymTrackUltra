@@ -160,7 +160,7 @@ fun ExercisePickerSheet(
                     }
                 }
                 if (similar.isNotEmpty()) {
-                    item(key = "similar-label") { SectionLabel("Podobne — te same mięśnie", color = GtColors.Lime) }
+                    item(key = "similar-label") { SectionLabel("Podobne, te same mięśnie", color = GtColors.Lime) }
                     items(similar, key = { "s-" + it.id }) { exercise ->
                         PickerRow(exercise.namePl, exercise.muscleGroup, exercise.id, animate = true) { onPick(exercise, alsoInPlan) }
                     }

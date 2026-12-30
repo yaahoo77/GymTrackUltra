@@ -44,6 +44,9 @@ class SettingsRepositoryImpl @Inject constructor(
         val BODY_WEIGHT = doublePreferencesKey("body_weight_kg")
         val PROTEIN_GOAL = stringPreferencesKey("protein_goal")
         val MANUAL_PROTEIN = intPreferencesKey("manual_protein_target")
+        val ISKRA_SKIN = stringPreferencesKey("iskra_skin")
+        val TRAINING_REMINDER = booleanPreferencesKey("training_reminder")
+        val REMINDER_HOUR = intPreferencesKey("reminder_hour")
     }
 
     override val settings: Flow<UserSettings> = store.data
@@ -85,6 +88,9 @@ class SettingsRepositoryImpl @Inject constructor(
                 ?: defaults.proteinGoal,
             manualProteinTarget = this[Keys.MANUAL_PROTEIN]
                 ?.takeIf { it in ProteinCalculator.MIN_TARGET..ProteinCalculator.MAX_TARGET },
+            iskraSkin = this[Keys.ISKRA_SKIN] ?: defaults.iskraSkin,
+            trainingReminder = this[Keys.TRAINING_REMINDER] ?: defaults.trainingReminder,
+            reminderHour = this[Keys.REMINDER_HOUR]?.takeIf { it in 0..23 } ?: defaults.reminderHour,
         )
     }
 
@@ -100,6 +106,9 @@ class SettingsRepositoryImpl @Inject constructor(
         this[Keys.WARMUP_REMINDER] = settings.warmupReminder
         this[Keys.PROTEIN_TRACKING] = settings.proteinTracking
         this[Keys.PROTEIN_GOAL] = settings.proteinGoal.name
+        this[Keys.ISKRA_SKIN] = settings.iskraSkin
+        this[Keys.TRAINING_REMINDER] = settings.trainingReminder
+        this[Keys.REMINDER_HOUR] = settings.reminderHour
         // Waga i cel ręczny są opcjonalne — brak wartości = klucz usunięty, nic nie zostaje w pliku.
         val weight = settings.bodyWeightKg?.takeIf { ProteinCalculator.isValidWeight(it) }
         if (weight != null) this[Keys.BODY_WEIGHT] = weight else remove(Keys.BODY_WEIGHT)

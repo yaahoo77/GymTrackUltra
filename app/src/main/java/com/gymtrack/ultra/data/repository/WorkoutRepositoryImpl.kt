@@ -7,6 +7,7 @@ import com.gymtrack.ultra.domain.progression.LoadProgression
 import com.gymtrack.ultra.domain.progression.LoadAdvice
 import com.gymtrack.ultra.core.time.TimeProvider
 import com.gymtrack.ultra.core.time.WeekMath
+import com.gymtrack.ultra.data.mapper.polishTitle
 import com.gymtrack.ultra.data.mapper.toDomain
 import com.gymtrack.ultra.data.mapper.toLogged
 import com.gymtrack.ultra.data.mapper.toSummary
@@ -25,6 +26,7 @@ import com.gymtrack.ultra.domain.model.PreviousSet
 import com.gymtrack.ultra.domain.model.RankUp
 import com.gymtrack.ultra.domain.model.RecordWithName
 import com.gymtrack.ultra.domain.model.SessionStatus
+import com.gymtrack.ultra.domain.model.TrackingType
 import com.gymtrack.ultra.domain.model.WorkoutResult
 import com.gymtrack.ultra.domain.progression.AchievementEvaluator
 import com.gymtrack.ultra.domain.progression.AchievementStatsBuilder
@@ -33,6 +35,7 @@ import com.gymtrack.ultra.domain.progression.GamificationEngine
 import com.gymtrack.ultra.domain.progression.GamificationSnapshot
 import com.gymtrack.ultra.domain.progression.LevelSystem
 import com.gymtrack.ultra.domain.progression.SessionXpInput
+import com.gymtrack.ultra.domain.progression.SparkBook
 import com.gymtrack.ultra.domain.progression.WeeklyQuests
 import com.gymtrack.ultra.domain.progression.XpCalculator
 import com.gymtrack.ultra.domain.progression.XpLine
@@ -105,7 +108,7 @@ class WorkoutRepositoryImpl @Inject constructor(
         return LiveSession(
             id = detail.session.id,
             planDayId = detail.session.planDayId,
-            title = detail.session.title,
+            title = polishTitle(detail.session.title),
             startedAt = Instant.ofEpochMilli(detail.session.startedAt),
             warmupDone = detail.session.warmupDone,
             exercises = exercises,
@@ -192,6 +195,29 @@ class WorkoutRepositoryImpl @Inject constructor(
         )
     }
 
+    override suspend fun completeSet(
+        setId: Long,
+        weightKg: Double?,
+        reps: Int?,
+        durationSeconds: Int?,
+        carryWeight: Map<Long, Double>,
+    ) {
+        db.withTransaction {
+            val set = sessionDao.getSet(setId) ?: return@withTransaction
+            sessionDao.updateSet(
+                set.copy(
+                    weightKg = weightKg,
+                    reps = reps,
+                    durationSeconds = durationSeconds,
+                    completed = true,
+                    completedAt = time.now().toEpochMilli(),
+                ),
+            )
+            val later = carryWeight.mapNotNull { (id, kg) -> sessionDao.getSet(id)?.takeIf { !it.completed }?.copy(weightKg = kg) }
+            if (later.isNotEmpty()) sessionDao.updateSets(later)
+        }
+    }
+
     override suspend fun addSet(sessionExerciseId: Long) {
         val sets = sessionDao.getSets(sessionExerciseId)
         val last = sets.lastOrNull()
@@ -217,7 +243,18 @@ class WorkoutRepositoryImpl @Inject constructor(
             val sets = sessionDao.getSets(sessionExerciseId)
             if (sets.any { it.completed }) return@withTransaction // zaliczone serie zostają przy starym ćwiczeniu
             val oldExerciseId = item.exerciseId
-            sessionDao.updateSessionExerciseExercise(sessionExerciseId, exerciseId)
+            // Powtórzenia ↔ czas: stary zakres nie ma sensu (deska 8–12 s), wracamy do domyślnego.
+            val exerciseDao = db.exerciseDao()
+            val timedNow = exerciseDao.get(exerciseId)?.trackingType == TrackingType.TIME.name
+            val timedBefore = exerciseDao.get(oldExerciseId)?.trackingType == TrackingType.TIME.name
+            val newRange = if (timedNow == timedBefore) null else defaultRange(timedNow)
+            sessionDao.updateSessionExercise(
+                item.copy(
+                    exerciseId = exerciseId,
+                    targetMin = newRange?.first ?: item.targetMin,
+                    targetMax = newRange?.second ?: item.targetMax,
+                ),
+            )
             // Ciężary z ostatniego razu z NOWYM ćwiczeniem; powtórzenia/czas czyścimy.
             val previous = sessionDao.lastCompletedSetsFor(exerciseId)
             sessionDao.updateSets(
@@ -230,7 +267,15 @@ class WorkoutRepositoryImpl @Inject constructor(
             if (alsoInPlan) {
                 val planDayId = sessionDao.getSession(item.sessionId)?.planDayId
                 if (planDayId != null) {
-                    planDao.replaceInDay(planDayId, oldExerciseId, exerciseId)
+                    planDao.updateExercises(
+                        planDao.getExercisesForDay(planDayId).filter { it.exerciseId == oldExerciseId }.map {
+                            it.copy(
+                                exerciseId = exerciseId,
+                                targetMin = newRange?.first ?: it.targetMin,
+                                targetMax = newRange?.second ?: it.targetMax,
+                            )
+                        },
+                    )
                     progressDao.insertUnlocks(
                         listOf(AchievementUnlockEntity(Achievements.PLAN_ARCHITECT, time.now().toEpochMilli())),
                     )
@@ -425,7 +470,7 @@ class WorkoutRepositoryImpl @Inject constructor(
 
         return WorkoutResult(
             sessionId = sessionId,
-            title = session.title,
+            title = polishTitle(session.title),
             durationMillis = (endedAt - session.startedAt).coerceAtLeast(0),
             completedExercises = detail.exercises.count { e -> e.sets.count { it.completed } >= e.sessionExercise.targetSets },
             totalExercises = detail.exercises.size,
@@ -449,6 +494,7 @@ class WorkoutRepositoryImpl @Inject constructor(
                 .toSet(),
             volumeKg = volume,
             previousVolumeKg = previousVolume,
+            sparks = SparkBook.rewardFor(sessionId, sessionsBefore + sessionsThis, zone),
         )
     }
 

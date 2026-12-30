@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.gymtrack.ultra.domain.progression.IskraSkin
 import com.gymtrack.ultra.ui.theme.LocalGtMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -52,6 +53,7 @@ fun Iskra(
     modifier: Modifier = Modifier,
     size: Dp = 64.dp,
     reactKey: Int = 0,
+    skin: IskraSkin = LocalIskraSkin.current,
 ) {
     val reduced = LocalGtMotion.current.reduced
     val paths = remember {
@@ -111,9 +113,10 @@ fun Iskra(
         jump.animateTo(0f, spring(dampingRatio = 0.42f, stiffness = Spring.StiffnessMediumLow))
     }
 
-    val outerBrush = Brush.verticalGradient(listOf(Color(0xFFFFB13B), Color(0xFFFF5A1F)), startY = 6f, endY = 94f)
-    val middleBrush = Brush.verticalGradient(listOf(Color(0xFFFFD452), Color(0xFFFF9A2E)), startY = 34f, endY = 88f)
-    val inner = Color(0xFFFFF2B0)
+    val colors = skin.flameColors()
+    val outerBrush = Brush.verticalGradient(listOf(colors.outerTop, colors.outerBottom), startY = 6f, endY = 94f)
+    val middleBrush = Brush.verticalGradient(listOf(colors.middleTop, colors.middleBottom), startY = 34f, endY = 88f)
+    val inner = colors.inner
 
     Canvas(
         modifier

@@ -26,7 +26,7 @@ class HomeStateFactoryTest {
     fun `wednesday shows workout B as today`() {
         val wed = LocalDate.of(2026, 11, 4)
         val state = HomeStateFactory.build(plan, ProgressSnapshot.Empty, UserSettings(), at(wed), zone)
-        assertEquals("TODAY'S WORKOUT", state.today?.eyebrow)
+        assertEquals("DZISIEJSZY TRENING", state.today?.eyebrow)
         assertEquals("WORKOUT B", state.today?.title)
         assertEquals("Gotowy na B?", state.headline)
         assertEquals(WeekDayState.TODAY_PLANNED, state.week[2].state)
@@ -59,7 +59,7 @@ class HomeStateFactoryTest {
         val sat = LocalDate.of(2026, 11, 7)
         val state = HomeStateFactory.build(plan, ProgressSnapshot.Empty, UserSettings(), at(sat), zone)
         assertEquals("Dziś regeneracja", state.headline)
-        assertEquals("NEXT WORKOUT", state.today?.eyebrow)
+        assertEquals("NASTĘPNY TRENING", state.today?.eyebrow)
         assertEquals("W poniedziałek", state.today?.whenText)
         assertEquals(WeekDayState.TODAY_REST, state.week[5].state)
     }

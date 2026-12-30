@@ -7,6 +7,7 @@ import com.gymtrack.ultra.domain.progression.MuscleGroup
 import com.gymtrack.ultra.domain.progression.PersonalRecord
 import com.gymtrack.ultra.domain.progression.QuestDefinition
 import com.gymtrack.ultra.domain.progression.Rank
+import com.gymtrack.ultra.domain.progression.SparkReward
 import com.gymtrack.ultra.domain.progression.StreakState
 import com.gymtrack.ultra.domain.progression.XpLine
 import java.time.DayOfWeek
@@ -100,6 +101,8 @@ data class WorkoutResult(
     val trainedThisWeek: Set<DayOfWeek>,
     val volumeKg: Double,
     val previousVolumeKg: Double?,
+    /** Skrzynka za ten trening; null przy drugim treningu tego samego dnia. */
+    val sparks: SparkReward? = null,
 ) {
     val xpTotal: Int get() = xpLines.sumOf { it.amount }
 }
